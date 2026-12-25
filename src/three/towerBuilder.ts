@@ -58,9 +58,9 @@ export function addApartmentDoor(
   pBot.position.set(0, 0.56, 0.088);
   g.add(pBot);
 
-  // Brass threshold strip + lock plate + handle
-  const sill = new THREE.Mesh(track(new THREE.BoxGeometry(0.96, 0.03, 0.14)), handleMat);
-  sill.position.set(0, 0.025, 0.06);
+  // Brass threshold strip + lock plate + handle (lifted above y=0.02 floorOverlay to avoid clipping)
+  const sill = new THREE.Mesh(track(new THREE.BoxGeometry(0.96, 0.024, 0.14)), handleMat);
+  sill.position.set(0, 0.036, 0.06);
   g.add(sill);
   const plate = new THREE.Mesh(track(new THREE.BoxGeometry(0.05, 0.22, 0.02)), handleMat);
   plate.position.set(0.35, 0.94, 0.09);
@@ -87,7 +87,7 @@ export function addApartmentDoor(
     track(new THREE.BoxGeometry(0.86, 0.022, 0.44)),
     track(new THREE.MeshStandardMaterial({ color: 0x4b3f33, roughness: 0.96 }))
   );
-  matMesh.position.set(0, 0.032, 0.36);
+  matMesh.position.set(0, 0.034, 0.36);
   matMesh.visible = false;
   g.add(matMesh);
 
@@ -128,16 +128,23 @@ export function buildTowerSketchStructure(
   const frameMat = track(new THREE.MeshStandardMaterial({ color: 0x2a3138, roughness: 0.4, metalness: 0.65 }));
   const capMat = track(new THREE.MeshStandardMaterial({ color: 0x35404b, roughness: 0.5, metalness: 0.3 }));
 
-  // --- ARCHITECTURAL DIORAMA PLINTH ---
+  // --- ARCHITECTURAL DIORAMA PLINTH (U-shaped strictly clear of stairwell pit & coplanar slab bottoms) ---
   const plinthMat = track(new THREE.MeshStandardMaterial({ color: 0x161d24, roughness: 0.72, metalness: 0.25 }));
   const plinthTrimMat = track(new THREE.MeshStandardMaterial({ color: 0x3b4856, roughness: 0.45, metalness: 0.55 }));
-  const plinth = new THREE.Mesh(track(new THREE.BoxGeometry(8.9, 0.24, 10.7)), plinthMat);
-  plinth.position.set(0, -0.26, 0.96);
-  plinth.receiveShadow = true;
-  root.add(plinth);
-  const plinthBevel = new THREE.Mesh(track(new THREE.BoxGeometry(9.02, 0.06, 10.82)), plinthTrimMat);
-  plinthBevel.position.set(0, -0.17, 0.96);
-  root.add(plinthBevel);
+  const plinthSpecs: Array<[number, number, number, number]> = [
+    [0, -0.45, 8.84, 7.82],      // North main corridor + apartment bays (z: -4.36 .. +3.46)
+    [-3.47, 4.88, 1.9, 2.78],    // Left U-wing plinth (x: -4.42..-2.52, z: 3.49..6.27)
+    [3.47, 4.88, 1.9, 2.78],     // Right U-wing plinth (x: +2.52..+4.42, z: 3.49..6.27)
+  ];
+  plinthSpecs.forEach(([px, pz, pw, pd]) => {
+    const p = new THREE.Mesh(track(new THREE.BoxGeometry(pw, 0.24, pd)), plinthMat);
+    p.position.set(px, -0.275, pz); // top y = -0.155, cleanly below -0.14 slabs
+    p.receiveShadow = true;
+    root.add(p);
+    const bev = new THREE.Mesh(track(new THREE.BoxGeometry(pw + 0.1, 0.06, pd + 0.1)), plinthTrimMat);
+    bev.position.set(px, -0.43, pz); // stacked cleanly underneath plinth (-0.46 .. -0.40)
+    root.add(bev);
+  });
 
   // --- TOP WALL (z = -2.1): two apartments side by side with clear cutaway "BYT | BYT" bays ---
   const topWall = new THREE.Mesh(track(new THREE.BoxGeometry(8.4, 2.42, 0.2)), wallMat);
@@ -249,13 +256,13 @@ export function buildTowerSketchStructure(
   elevCore.receiveShadow = true;
   root.add(elevCore);
 
-  const elevCap = new THREE.Mesh(track(new THREE.BoxGeometry(5.12, 0.08, 1.5)), capMat);
-  elevCap.position.set(0, 0.96, 2.8);
+  const elevCap = new THREE.Mesh(track(new THREE.BoxGeometry(5.06, 0.07, 1.48)), capMat);
+  elevCap.position.set(0, 0.955, 2.8); // y: 0.92 .. 0.99, z: 2.06 .. 3.54
   root.add(elevCap);
 
   // Stainless handrail guards along lift flank corners
   [-2.52, 2.52].forEach((gx) => {
-    const rail = new THREE.Mesh(track(new THREE.BoxGeometry(0.06, 0.06, 1.38)), track(new THREE.MeshStandardMaterial({ color: 0xbec8d2, roughness: 0.26, metalness: 0.85 })));
+    const rail = new THREE.Mesh(track(new THREE.BoxGeometry(0.05, 0.06, 1.38)), track(new THREE.MeshStandardMaterial({ color: 0xbec8d2, roughness: 0.26, metalness: 0.85 })));
     rail.position.set(gx, 0.62, 2.8);
     root.add(rail);
   });
@@ -263,36 +270,36 @@ export function buildTowerSketchStructure(
   // Two elevators side by side with bold door jambs + stainless bi-parting doors on the -Z face
   [-1.2, 1.05].forEach((ex, i) => {
     const shaftHole = new THREE.Mesh(
-      track(new THREE.BoxGeometry(1.5, 0.06, 0.96)),
+      track(new THREE.BoxGeometry(1.5, 0.04, 0.96)),
       track(new THREE.MeshStandardMaterial({ color: 0x161c22, roughness: 0.75 }))
     );
-    shaftHole.position.set(ex, 1.01, 2.82);
+    shaftHole.position.set(ex, 1.015, 2.82); // strictly above elevCap (0.99)
     root.add(shaftHole);
 
-    const frame = new THREE.Mesh(track(new THREE.BoxGeometry(1.52, 0.96, 0.18)), frameMat);
-    frame.position.set(ex, 0.48, 2.1);
+    const frame = new THREE.Mesh(track(new THREE.BoxGeometry(1.52, 0.92, 0.14)), frameMat);
+    frame.position.set(ex, 0.46, 2.03);
     root.add(frame);
     const topLintel = new THREE.Mesh(
-      track(new THREE.BoxGeometry(1.58, 0.1, 0.24)),
+      track(new THREE.BoxGeometry(1.58, 0.08, 0.18)),
       track(new THREE.MeshStandardMaterial({ color: 0xd0d9e2, roughness: 0.3, metalness: 0.78 }))
     );
-    topLintel.position.set(ex, 1.02, 2.1);
+    topLintel.position.set(ex, 1.035, 2.03); // y: 0.995..1.075, clear of elevCap
     root.add(topLintel);
     // Floor indicator LED strip mounted in lintel
-    const indLed = new THREE.Mesh(track(new THREE.BoxGeometry(0.28, 0.045, 0.02)), track(new THREE.MeshBasicMaterial({ color: 0xf5a623 })));
-    indLed.position.set(ex, 1.02, 1.97);
+    const indLed = new THREE.Mesh(track(new THREE.BoxGeometry(0.28, 0.04, 0.02)), track(new THREE.MeshBasicMaterial({ color: 0xf5a623 })));
+    indLed.position.set(ex, 1.035, 1.93);
     root.add(indLed);
-    const door = new THREE.Mesh(track(new THREE.BoxGeometry(1.32, 0.88, 0.05)), elevMat);
-    door.position.set(ex, 0.44, 2.045);
+    const door = new THREE.Mesh(track(new THREE.BoxGeometry(1.32, 0.88, 0.04)), elevMat);
+    door.position.set(ex, 0.45, 1.96);
     root.add(door);
-    const doorGap = new THREE.Mesh(track(new THREE.BoxGeometry(0.022, 0.86, 0.008)), frameMat);
-    doorGap.position.set(ex, 0.44, 2.008);
+    const doorGap = new THREE.Mesh(track(new THREE.BoxGeometry(0.022, 0.86, 0.012)), frameMat);
+    doorGap.position.set(ex, 0.45, 1.934);
     root.add(doorGap);
     const sill = new THREE.Mesh(
-      track(new THREE.BoxGeometry(1.48, 0.04, 0.28)),
+      track(new THREE.BoxGeometry(1.48, 0.024, 0.24)),
       track(new THREE.MeshStandardMaterial({ color: 0xc8d2dc, roughness: 0.28, metalness: 0.82 }))
     );
-    sill.position.set(ex, 0.025, 1.98);
+    sill.position.set(ex, 0.036, 1.92); // lifted cleanly above floorOverlay (y=0.02)
     root.add(sill);
 
     const callPanel = new THREE.Mesh(track(new THREE.BoxGeometry(0.14, 0.26, 0.04)), frameMat);

@@ -2,6 +2,21 @@ class SoundEngine {
   private ctx: AudioContext | null = null;
   private enabled = true;
   private vibrationEnabled = true;
+  private unlocked = false;
+
+  constructor() {
+    if (typeof window !== 'undefined') {
+      const unlock = () => {
+        this.unlocked = true;
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => undefined);
+        }
+      };
+      window.addEventListener('pointerdown', unlock, { passive: true, capture: true });
+      window.addEventListener('keydown', unlock, { passive: true, capture: true });
+      window.addEventListener('touchstart', unlock, { passive: true, capture: true });
+    }
+  }
 
   setEnabled(on: boolean): void {
     this.enabled = on;
@@ -12,8 +27,10 @@ class SoundEngine {
   }
 
   private ensureCtx(): AudioContext | null {
-    if (!this.enabled) return null;
-    if (typeof window === 'undefined') return null;
+    if (!this.enabled || typeof window === 'undefined') return null;
+    const uaActive = Boolean((navigator as { userActivation?: { hasBeenActive?: boolean } }).userActivation?.hasBeenActive);
+    if (!this.unlocked && !uaActive) return null;
+    this.unlocked = true;
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return null;

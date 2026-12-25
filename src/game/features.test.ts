@@ -92,3 +92,18 @@ test('Crew mishaps rotate across types without repeating and quotes omit Pepa', 
     assert.ok(!pickStepQuote('primer', 'cs', s).toLowerCase().includes('pepa'));
   }
 });
+
+test('traceRoomsContours merges multi-room levels into single seamless polygon contours', async () => {
+  const { traceRoomsContours } = await import('../three/floorGeometry');
+  const towerLoops = traceRoomsContours(TOWER_LEVEL.rooms);
+  assert.equal(towerLoops.length, 1);
+  assert.equal(towerLoops[0].length, 8); // exact U-shape outer perimeter (no internal seam)
+
+  const coupleLoops = traceRoomsContours(SIDE_APARTMENT_LEVELS[1].rooms);
+  assert.equal(coupleLoops.length, 1);
+  assert.equal(coupleLoops[0].length, 6); // exact L-shape outer perimeter
+
+  const kitchenLoops = traceRoomsContours(SIDE_APARTMENT_LEVELS[0].rooms);
+  assert.equal(kitchenLoops.length, 1);
+  assert.equal(kitchenLoops[0].length, 4);
+});

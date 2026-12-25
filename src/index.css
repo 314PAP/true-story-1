@@ -36,8 +36,8 @@ body,
   background: var(--bg-page);
   color: var(--text-main);
   font-family: system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-  font-size: clamp(14px, 2vmin, 18px);
-  line-height: 1.4;
+  font-size: clamp(14px, 1.8vmin, 18px);
+  line-height: 1.38;
   overscroll-behavior: none;
   touch-action: manipulation;
 }
@@ -46,16 +46,16 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
-/* Aspect-ratio letterbox stage: 16:9 landscape, 9:16 portrait */
+/* Full fluid safe-area stage (ThreeViewport dynamically adapts FOV & aspect to any ratio) */
 .game-viewport {
   position: relative;
   width: 100vw;
   height: 100dvh;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: stretch;
+  justify-content: stretch;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 35%, #232c37 0%, #101419 100%);
+  background: #14191f;
   padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
 
@@ -63,25 +63,13 @@ body,
   position: relative;
   width: 100%;
   height: 100%;
-  aspect-ratio: 16 / 9;
-  max-width: min(100%, calc((100dvh - var(--safe-top) - var(--safe-bottom)) * 16 / 9));
-  max-height: min(100%, calc((100vw - var(--safe-left) - var(--safe-right)) * 9 / 16));
   overflow: hidden;
   background: #1b222a;
-  box-shadow: 0 2vmin 6vmin rgba(0, 0, 0, 0.55);
 }
 
-@media (orientation: portrait) {
-  .game-stage {
-    aspect-ratio: 9 / 16;
-    max-width: min(100%, calc((100dvh - var(--safe-top) - var(--safe-bottom)) * 9 / 16));
-    max-height: min(100%, calc((100vw - var(--safe-left) - var(--safe-right)) * 16 / 9));
-  }
-}
-
-/* Typography helpers strictly >= 14px */
+/* Proportional typography helpers (fluid clamp across mobile & desktop) */
 .title-display {
-  font-size: clamp(22px, 5.2vmin, 44px);
+  font-size: clamp(20px, min(4.2vw, 5.2vh), 44px);
   line-height: 1.08;
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -89,18 +77,18 @@ body,
 }
 
 .heading-ui {
-  font-size: clamp(18px, 3.4vmin, 28px);
+  font-size: clamp(16px, min(2.6vw, 3.2vh), 26px);
   line-height: 1.15;
   font-weight: 700;
 }
 
 .body-ui {
-  font-size: clamp(14px, 2.2vmin, 18px);
-  line-height: 1.4;
+  font-size: clamp(14px, min(2vw, 2.2vh), 18px);
+  line-height: 1.35;
 }
 
 .small-ui {
-  font-size: clamp(14px, 1.9vmin, 16px);
+  font-size: clamp(13px, min(1.7vw, 2vh), 16px);
   line-height: 1.3;
 }
 
@@ -111,7 +99,7 @@ body,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.9vmin;
+  gap: clamp(6px, 0.9vmin, 10px);
   cursor: pointer;
   user-select: none;
   transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), background-color 160ms ease, border-color 160ms ease;
@@ -124,6 +112,49 @@ body,
 .touch-btn:focus-visible {
   outline: 2px solid var(--accent-amber);
   outline-offset: 2px;
+}
+
+/* Responsive main menu layout that fits cleanly on every viewport (PC, laptop, portrait & landscape mobile) */
+.menu-shell {
+  width: min(94%, 66rem);
+  margin-inline: auto;
+}
+
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 1.6vmin, 16px);
+}
+
+.menu-hero {
+  grid-column: span 2 / span 2;
+}
+
+@media (min-width: 640px) {
+  .menu-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px), (max-height: 540px) {
+  .menu-subtitle-extra {
+    display: none;
+  }
+}
+
+@media (max-height: 540px) {
+  .menu-card-desc {
+    display: none;
+  }
+}
+
+@media (max-height: 540px) and (min-width: 640px) {
+  .menu-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .menu-hero {
+    grid-column: span 1 / span 1;
+  }
 }
 
 /* Gentle non-flashing shimmer for PIPAP : DEV signature link */

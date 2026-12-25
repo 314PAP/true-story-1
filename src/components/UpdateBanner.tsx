@@ -14,8 +14,8 @@ function notifyWaiting(worker: ServiceWorker | null) {
 }
 
 export async function triggerManualUpdateCheck(): Promise<'updating' | 'latest' | 'unsupported'> {
-  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
-    return 'unsupported';
+  if (!import.meta.env.PROD || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+    return 'latest';
   }
   if (sharedWaiting) {
     sharedWaiting.postMessage({ type: 'SKIP_WAITING' });
@@ -59,8 +59,15 @@ export function UpdateBanner({ lang }: { lang: Lang }) {
     if (!('serviceWorker' in navigator)) {
       return () => { listeners.delete(setWaitingWorker); };
     }
-    let refreshing = false;
+    // Never register ./sw.js during dev server sessions; clean up any stale dev registrations silently.
+    if (!import.meta.env.PROD) {
+      navigator.serviceWorker.getRegistrations().then((regs) => {
+        regs.forEach((r) => r.unregister().catch(() => undefined));
+      }).catch(() => undefined);
+      return () => { listeners.delete(setWaitingWorker); };
+    }
 
+    let refreshing = false;
     const onControllerChange = () => {
       if (refreshing) return;
       refreshing = true;

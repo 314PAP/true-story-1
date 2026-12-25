@@ -227,7 +227,7 @@ export function JobMinigameDock({
   const layoutStats = calculateLayoutWaste(targetLengths, cuts, rotated);
 
   return (
-    <div className="pointer-events-none flex-1 flex flex-col items-end justify-end gap-2 max-w-[720px]">
+    <div className="pointer-events-none flex-1 flex flex-col items-end justify-end gap-2 max-w-[min(100%,46rem)]">
       {pokornyAlert && (
         <div className="pointer-events-auto flex w-full flex-col gap-2 rounded-2xl border-2 border-[#e25b4b] bg-[#2c191a]/95 px-4 py-2.5 text-[#f4f6f8] shadow-xl">
           <div className="flex flex-wrap items-baseline justify-between gap-2">

@@ -45,24 +45,24 @@ export function ModeSelectModal({
     d === 'easy' ? t(lang, 'difficultyEasy') : d === 'hard' ? t(lang, 'difficultyHard') : t(lang, 'difficultyNormal');
 
   return (
-    <div className="absolute inset-0 z-30 flex flex-col bg-[#12171d]/94 p-[clamp(12px,2.8vmin,24px)] text-[#f4f6f8]">
-      <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/15">
+    <div className="absolute inset-0 z-30 flex flex-col bg-[#12171d]/94 px-[clamp(10px,2.5vw,26px)] py-[clamp(10px,2.2vh,24px)] text-[#f4f6f8]">
+      <div className="menu-shell flex items-center justify-between gap-[clamp(8px,2vw,16px)] pb-[clamp(8px,1.4vh,14px)] border-b border-white/15">
         <button
           type="button"
           onClick={onBack}
-          className="touch-btn rounded-xl border border-white/20 bg-white/5 px-3 font-semibold body-ui hover:border-[#f5a623]"
+          className="touch-btn rounded-xl border border-white/20 bg-white/5 px-[clamp(10px,1.5vw,16px)] font-semibold body-ui hover:border-[#f5a623]"
         >
           <ArrowLeft className="w-5 h-5" />
           <span>{t(lang, 'back')}</span>
         </button>
-        <h2 className="heading-ui text-center">{t(lang, 'modesTitle')}</h2>
-        <div className="small-ui tabular-nums text-[#f5a623] font-bold">
+        <h2 className="heading-ui text-center truncate">{t(lang, 'modesTitle')}</h2>
+        <div className="small-ui tabular-nums text-[#f5a623] font-bold shrink-0">
           {save.coins} {t(lang, 'coins')}
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="my-3 flex gap-2">
+      <div className="menu-shell my-[clamp(8px,1.4vh,14px)] flex gap-[clamp(6px,1.2vw,12px)]">
         <button
           type="button"
           onClick={() => setTab('campaign')}
@@ -93,7 +93,7 @@ export function ModeSelectModal({
         </button>
       </div>
 
-      <div className="modal-scroll flex-1 pr-1">
+      <div className="menu-shell modal-scroll flex-1 pr-1">
         {tab === 'campaign' ? (
           <div className="flex flex-col gap-4 pb-4">
             {/* Main tower progression contract (floor 1 -> 16) */}

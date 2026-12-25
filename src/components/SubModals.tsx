@@ -13,8 +13,8 @@ export function HowToPlayModal({ lang, onBack }: { lang: Lang; onBack: () => voi
     { title: t(lang, 'how3Title'), desc: t(lang, 'how3Desc'), color: '#7cd4ff' },
   ];
   return (
-    <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#101419]/92 p-4 text-[#f4f6f8]">
-      <div className="w-full max-w-[780px] rounded-2xl border border-white/20 bg-[#1a222b] p-5 shadow-2xl">
+    <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#101419]/92 p-[clamp(10px,2.4vmin,20px)] text-[#f4f6f8]">
+      <div className="w-[min(94%,52rem)] max-h-[92%] modal-scroll rounded-2xl border border-white/20 bg-[#1a222b] p-[clamp(12px,2.4vmin,22px)] shadow-2xl">
         <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/15">
           <h2 className="heading-ui">{t(lang, 'menuHowTo')}</h2>
           <button
@@ -75,8 +75,8 @@ export function LeaderboardModal({ lang, onBack }: { lang: Lang; onBack: () => v
   ];
 
   return (
-    <div className="absolute inset-0 z-30 flex flex-col bg-[#12171d]/94 p-[clamp(12px,2.8vmin,24px)] text-[#f4f6f8]">
-      <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/15">
+    <div className="absolute inset-0 z-30 flex flex-col bg-[#12171d]/94 px-[clamp(10px,2.5vw,26px)] py-[clamp(10px,2.2vh,24px)] text-[#f4f6f8]">
+      <div className="menu-shell flex items-center justify-between gap-2 pb-3 border-b border-white/15">
         <button
           type="button"
           onClick={onBack}
@@ -89,7 +89,7 @@ export function LeaderboardModal({ lang, onBack }: { lang: Lang; onBack: () => v
         <div className="w-12" />
       </div>
 
-      <div className="my-3 flex flex-wrap gap-2">
+      <div className="menu-shell my-3 flex flex-wrap gap-2">
         {tabs.map((tb) => (
           <button
             key={tb.id}
@@ -107,10 +107,10 @@ export function LeaderboardModal({ lang, onBack }: { lang: Lang; onBack: () => v
       </div>
 
       {source === 'local' && (
-        <div className="mb-2 small-ui text-[#b7c2ce]">{t(lang, 'lbLocalNote')}</div>
+        <div className="menu-shell mb-2 small-ui text-[#b7c2ce]">{t(lang, 'lbLocalNote')}</div>
       )}
 
-      <div className="modal-scroll flex-1 rounded-2xl border border-white/15 bg-[#1a222b] p-3">
+      <div className="menu-shell modal-scroll flex-1 rounded-2xl border border-white/15 bg-[#1a222b] p-3">
         {entries.length === 0 ? (
           <p className="body-ui text-[#b7c2ce] text-center py-8">{t(lang, 'lbEmpty')}</p>
         ) : (
@@ -153,8 +153,8 @@ export function SettingsModal({
   };
 
   return (
-    <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#101419]/92 p-4 text-[#f4f6f8]">
-      <div className="w-full max-w-[520px] modal-scroll max-h-[92%] rounded-2xl border border-white/20 bg-[#1a222b] p-5 shadow-2xl flex flex-col gap-3">
+    <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#101419]/92 p-[clamp(10px,2.4vmin,20px)] text-[#f4f6f8]">
+      <div className="w-[min(94%,35rem)] modal-scroll max-h-[92%] rounded-2xl border border-white/20 bg-[#1a222b] p-[clamp(12px,2.4vmin,22px)] shadow-2xl flex flex-col gap-3">
         <div className="flex items-center justify-between pb-2 border-b border-white/15">
           <h2 className="heading-ui">{t(lang, 'settingsTitle')}</h2>
           <button
@@ -260,8 +260,8 @@ export function PauseModal({
   onMenu: () => void;
 }) {
   return (
-    <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/68 p-4 text-[#f4f6f8]">
-      <div className="w-full max-w-[360px] rounded-2xl border border-white/25 bg-[#1b242e] p-5 flex flex-col gap-3 text-center shadow-2xl">
+    <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/68 p-[clamp(10px,2.4vmin,20px)] text-[#f4f6f8]">
+      <div className="w-[min(92%,26rem)] max-h-[92%] modal-scroll rounded-2xl border border-white/25 bg-[#1b242e] p-[clamp(12px,2.4vmin,22px)] flex flex-col gap-3 text-center shadow-2xl">
         <h2 className="title-display text-[#f5a623]">{t(lang, 'pause')}</h2>
         <button
           type="button"

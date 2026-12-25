@@ -5,6 +5,7 @@ import { getFloorTexture, type TexturePack } from './textures';
 import { buildCaravanWorld, buildRaceWorld } from './outdoorBuilder';
 import { buildTowerSketchStructure } from './towerBuilder';
 import { buildNonTowerRoomDecor } from './roomDecorBuilder';
+import { buildUnifiedConcreteGeometry, buildUnifiedOverlayGeometry } from './floorGeometry';
 import { buildAllStepTools, stepToToolKey, type StepToolKey } from './stepTools';
 import {
   buildCrewModel,
@@ -165,30 +166,16 @@ export function buildSceneWorld(
     const showSeams = mode !== 'menu' && sIdxNow >= 4 && sIdxNow < 7;
     const showMats = mode !== 'menu' && sIdxNow >= 7;
 
-    level.rooms.forEach((r) => {
-      const base = new THREE.Mesh(track(new THREE.BoxGeometry(r.w, 0.14, r.d)), concMat);
-      base.position.set(r.x + r.w / 2, -0.07, r.z + r.d / 2);
-      base.receiveShadow = true;
-      root.add(base);
+    const base = new THREE.Mesh(track(buildUnifiedConcreteGeometry(level.rooms)), concMat);
+    base.receiveShadow = true;
+    root.add(base);
 
-      if (r.id !== 'stair_landing') {
-        const planeGeo = track(new THREE.PlaneGeometry(r.w - 0.04, r.d - 0.04));
-        const uv = planeGeo.attributes.uv as THREE.BufferAttribute;
-        const sx = (r.w - 0.04) / 8.0;
-        const sz = (r.d - 0.04) / 4.2;
-        for (let vi = 0; vi < uv.count; vi++) {
-          uv.setXY(vi, uv.getX(vi) * sx, uv.getY(vi) * sz);
-        }
-        uv.needsUpdate = true;
-        const overlay = new THREE.Mesh(planeGeo, pvcMat);
-        overlay.rotation.x = -Math.PI / 2;
-        overlay.position.set(r.x + r.w / 2, 0.02, r.z + r.d / 2);
-        overlay.visible = hasFloor;
-        overlay.receiveShadow = true;
-        floorOverlays.push(overlay);
-        root.add(overlay);
-      }
-    });
+    const overlay = new THREE.Mesh(track(buildUnifiedOverlayGeometry(level.rooms)), pvcMat);
+    overlay.position.y = 0.015;
+    overlay.visible = hasFloor;
+    overlay.receiveShadow = true;
+    floorOverlays.push(overlay);
+    root.add(overlay);
 
     const main = level.rooms[0];
 
@@ -215,7 +202,7 @@ export function buildSceneWorld(
       );
       mesh.rotation.x = -Math.PI / 2;
       mesh.rotation.z = -Math.atan2(dx, dz);
-      mesh.position.set((seam.x1 + seam.x2) / 2, 0.032, (seam.z1 + seam.z2) / 2);
+      mesh.position.set((seam.x1 + seam.x2) / 2, 0.028, (seam.z1 + seam.z2) / 2);
       mesh.visible = showSeams;
       seamMeshes.push(mesh);
       root.add(mesh);

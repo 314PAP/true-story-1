@@ -40,17 +40,18 @@ Stručná orientační mapa projektu. Každý zdrojový soubor má pod 420 řád
 - `models.ts` — 3D modely postav s pracovním opaskem a nákoleníky (`buildPipapModel`, `buildPepaModel`, `buildPerryModel`, `buildJirikModel`, `buildJuveModel`, `buildPokornyModel`), `animateCharacterWalk` a `animateCharacterWeld`.
 - `crewAnimator.ts` — `CrewAnimator`: aktivní pohyb, měření, nošení a stupňované nervózní chování kolegů podle tlaku Pokorného (až panika Jiříka).
 - `outdoorBuilder.ts` — `buildCaravanWorld` a `buildRaceWorld` (karavan, kamenné šlapáky, lucerna, miska pro psa, 52 m chodba s kužely a AI Perrym pro závod v kačákách, 42 schodů se zábradlím).
-- `towerBuilder.ts` — `buildTowerSketchStructure` a `addApartmentDoor`: sokl diorámatu, zařízené výřezy bytů BYT 1/2, obměna dekorů dveří podle patra, rohožky viditelné až při soklování (`doormats`), svítidla a výtahy.
-- `roomDecorBuilder.ts` — `buildNonTowerRoomDecor`: detailní 3D interiéry kuchyně, kanceláře a vedlejších bytů (linka, stůl, okna, radiátory, krabice, rostliny, sokly a dveřní rohožky).
-- `stairwellBuilder.ts` — `buildTowerStairwell`: dvouramenné panelákové schodiště bez z-fightingu a stínového blikání pro všechna patra.
-- `sceneBuilder.ts` — `buildSceneWorld`: `MeshPhysicalMaterial` pro položené PVC, spoje viditelné až po položení a zmizí po svaření (`glue1`..`weld`), rohožky až při soklování (`skirting`), lišty dle rozměru místnosti.
+- `towerBuilder.ts` — `buildTowerSketchStructure` a `addApartmentDoor`: U-sokl kolem schodiště bez průniku do jámy, zařízené výřezy bytů BYT 1/2, obměna dekorů dveří podle patra, rohožky viditelné až při soklování (`doormats`), svítidla a výtahy bez koplanárních ploch.
+- `roomDecorBuilder.ts` — `buildNonTowerRoomDecor`: detailní 3D interiéry kuchyně, kanceláře a vedlejších bytů (linka, stůl, okna, radiátory, krabice, rostliny, oddělený sokl a dveřní rohožky).
+- `stairwellBuilder.ts` — `buildTowerStairwell`: dvouramenné panelákové schodiště se striktně oddělenými bloky (žádný překryv stupňů, podest, bočnic ani stěn) a jemnou teracovou texturou bez moaré a stínového blikání.
+- `floorGeometry.ts` — `traceRoomsContours`, `buildUnifiedConcreteGeometry`, `buildUnifiedOverlayGeometry`: sjednocená bezespárová geometrie podlahy a spojité světové UV mapování napříč všemi místnostmi (žádné falešné spáry před pokládkou PVC).
+- `sceneBuilder.ts` — `buildSceneWorld`: jednotný podkladový beton i položené PVC (`MeshPhysicalMaterial`), spáry viditelné výhradně po položení až do svaření (`glue1`..`weld`), rohožky až při soklování (`skirting`), lišty dle rozměru místnosti.
 - `jobController.ts` — `JobWalkController`: pohyb WASD/šipky/joystick/klepnutí na podlahu, `runId` reset při opakováních, postup kroků v zónách.
-- `ThreeViewport.tsx` — `ThreeViewport`: WebGLRenderer (`near = 0.5`, shadow bias `-0.0008`), animace chůze/jízdy v závodech, ovládání viditelnosti rohožek, spojů a rolí.
+- `ThreeViewport.tsx` — `ThreeViewport`: WebGLRenderer (`near = 0.5`, shadow bias `-0.0008`), adaptivní kamera pro libovolný poměr stran, animace chůze/jízdy v závodech, ovládání viditelnosti rohožek, spojů a rolí.
 
 ## Rozhraní (`src/components/` a `src/`)
 - `src/App.tsx` — hlavní shell hry, stavový automat, napojení 16 pater, hovorů Pokorného, `BeerNightModal` a `FinaleCutscene`.
-- `src/index.css` — poměrový layout, `clamp()` písmo, `env(safe-area-inset-*)`, 48 px dotyková tlačítka.
-- `src/components/LoadingScreen.tsx`, `MainMenu.tsx`, `ModeSelectModal.tsx` — úvodní obrazovky s jediným odkazem `PIPAP : DEV`, pamětí aktivní záložky a srozumitelnými popisy pater i závodů.
+- `src/index.css` — plně fluidní pódium v bezpečné zóně (`env(safe-area-inset-*)`), poměrové `clamp()` písmo, adaptivní `.menu-shell` / `.menu-grid` pro PC i mobily na šířku/výšku, 48 px dotyková tlačítka.
+- `src/components/LoadingScreen.tsx`, `MainMenu.tsx`, `ModeSelectModal.tsx` — responzivní úvodní obrazovky bez ořezu s jediným odkazem `PIPAP : DEV`, pamětí aktivní záložky a srozumitelnými popisy pater i závodů.
 - `src/components/PlayScreen.tsx` — zjednodušená horní lišta, `MishapBanner` s rotací průšvihů, `TouchJoystick`, `JobMinigameDock` nebo `RaceOverlay`.
 - `src/components/MishapBanner.tsx` — panel krátkých úkolů navíc při průšvihu kolegů s pamětí již zobrazených událostí.
 - `src/components/TouchJoystick.tsx` — responzivní virtuální joystick pro ovládání pohybu.
@@ -59,4 +60,5 @@ Stručná orientační mapa projektu. Každý zdrojový soubor má pod 420 řád
 - `src/components/StepWidgets.tsx` — widgety pro řezání pásů, svařování listerkou a lepení soklů.
 - `src/components/FinaleCutscene.tsx` — konec hry po porážce bosse Pokorného: složka „nePokorný“, potitulková scéna po 15 letech.
 - `src/components/ResultModal.tsx` — výsledek, jméno + skóre, sdílení, plynulé pokračování na další patro/zakázku, Výběr zakázek a jediné tlačítko Menu.
-- `src/components/RaceOverlay.tsx`, `CaravanPanel.tsx`, `SubModals.tsx`, `UpdateBanner.tsx`, `PWAInstallButton.tsx` — závody v kačákách (odraz + vyhýbání kuželům proti AI/2P), výběh po schodech, karavan a pauza.
+- `src/components/UpdateBanner.tsx` — registrace service workeru výhradně v produkčním buildu (čistý úklid v devu bez chyb konzole).
+- `src/components/RaceOverlay.tsx`, `CaravanPanel.tsx`, `SubModals.tsx`, `PWAInstallButton.tsx` — závody v kačákách (odraz + vyhýbání kuželům proti AI/2P), výběh po schodech, karavan a pauza.

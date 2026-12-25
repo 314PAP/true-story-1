@@ -230,7 +230,7 @@ export function RaceOverlay({ mode, lang, save, paused, raceStateRef, onFinish }
 
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col gap-2 p-[clamp(8px,2vmin,16px)]">
-      <div className="mx-auto w-full max-w-[700px] rounded-2xl border border-white/20 bg-[#171f28]/92 px-4 py-2 text-[#f4f6f8]">
+      <div className="mx-auto w-[min(96%,44rem)] rounded-2xl border border-white/20 bg-[#171f28]/92 px-[clamp(10px,2vw,18px)] py-2 text-[#f4f6f8]">
         <div className="flex items-center justify-between gap-2 small-ui tabular-nums">
           <span className="font-bold text-[#f5a623]">
             {t(lang, 'racePlayer1')}: {p1Pct}%
@@ -261,7 +261,7 @@ export function RaceOverlay({ mode, lang, save, paused, raceStateRef, onFinish }
 
       <div className="pointer-events-auto flex items-center justify-between gap-2">
         {isStairs ? (
-          <div className="mx-auto flex w-full max-w-[460px] gap-3">
+          <div className="mx-auto flex w-[min(96%,30rem)] gap-3">
             <button
               type="button"
               onPointerDown={() => triggerPush(1)}

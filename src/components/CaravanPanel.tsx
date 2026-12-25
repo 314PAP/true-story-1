@@ -33,9 +33,9 @@ export function CaravanPanel({ lang, save, onBack, onFindCrystal, onBuyUpgrade }
   const crystalFound = save.crystalFoundDate === getTodayKey();
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-30 flex flex-col justify-between p-[clamp(10px,2.4vmin,22px)] text-[#f4f6f8]">
+    <div className="pointer-events-none absolute inset-0 z-30 flex flex-col justify-between px-[clamp(10px,2.4vw,24px)] py-[clamp(10px,2vh,22px)] text-[#f4f6f8]">
       {/* Top bar */}
-      <div className="pointer-events-auto flex items-center justify-between gap-2">
+      <div className="menu-shell pointer-events-auto flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={onBack}
@@ -50,7 +50,7 @@ export function CaravanPanel({ lang, save, onBack, onFindCrystal, onBuyUpgrade }
       </div>
 
       {/* Bottom drawer over the live 3D caravan yard */}
-      <div className="pointer-events-auto mx-auto w-full max-w-[920px] max-h-[58%] modal-scroll rounded-2xl border border-white/20 bg-[#171f28]/94 p-[clamp(12px,2.2vmin,18px)] shadow-2xl">
+      <div className="pointer-events-auto mx-auto w-[min(96%,62rem)] max-h-[62%] modal-scroll rounded-2xl border border-white/20 bg-[#171f28]/94 p-[clamp(10px,2vmin,20px)] shadow-2xl">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/15">
           <div>
             <h2 className="heading-ui">{t(lang, 'caravanTitle')}</h2>

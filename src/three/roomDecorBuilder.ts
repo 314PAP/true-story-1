@@ -95,11 +95,11 @@ export function buildNonTowerRoomDecor(
   const cx = (minX + maxX) / 2;
   const cz = (minZ + maxZ) / 2;
   const plinth = new THREE.Mesh(track(new THREE.BoxGeometry(bw, 0.24, bd)), plinthMat);
-  plinth.position.set(cx, -0.26, cz);
+  plinth.position.set(cx, -0.275, cz);
   plinth.receiveShadow = true;
   root.add(plinth);
   const bevel = new THREE.Mesh(track(new THREE.BoxGeometry(bw + 0.12, 0.06, bd + 0.12)), trimMat);
-  bevel.position.set(cx, -0.17, cz);
+  bevel.position.set(cx, -0.43, cz);
   root.add(bevel);
 
   // Back wall + top trim + warm wall sconce lights

@@ -97,8 +97,8 @@ export function ResultModal({
               : t(lang, 'resultRace');
 
   return (
-    <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/72 p-4 text-[#f4f6f8]">
-      <div className="w-full max-w-[500px] modal-scroll max-h-[94%] rounded-2xl border border-[#f5a623]/70 bg-[#1a222b] p-5 shadow-2xl flex flex-col gap-3">
+    <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/72 p-[clamp(10px,2.4vmin,20px)] text-[#f4f6f8]">
+      <div className="w-[min(94%,34rem)] modal-scroll max-h-[94%] rounded-2xl border border-[#f5a623]/70 bg-[#1a222b] p-[clamp(12px,2.4vmin,22px)] shadow-2xl flex flex-col gap-3">
         <div className="text-center">
           <h2 className="title-display text-[#f5a623]">{heading}</h2>
           {isMidTowerFloor && <p className="mt-1 small-ui text-[#c2cdd8]">{t(lang, 'floorDoneSub')}</p>}
