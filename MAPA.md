@@ -19,9 +19,9 @@ Stručná orientační mapa projektu. Každý zdrojový soubor má pod 420 řád
 - `types.ts` — typy a konstanty (`STEP_ORDER`, `APP_VERSION`, `BUILD_ID`, `LevelDef`, `SaveData`, `WorkZone`, `JobHudState`, `JobRunResult`).
 - `i18nCs.ts`, `i18nEn.ts`, `i18n.ts` — rozdělený CZ/EN slovník, `t(lang, key)`, `stepTitleKey`, `stepHintKey`.
 - `story.ts` — postavy (Pipap blond dredy + oranžové oblečení, Pepa hnědé dredy, plešatí Perry a Juve, malý tlustý černovlasý Pokorný), hlášky `QUOTES`, `pickQuote`, `getStorySummary`.
-- `levels.ts` — `TOWER_LEVEL` (U-chodba `8 × 4,2 m` + dvě `4 × 1,5 m`, nahoře 2 byty, dole 2 výtahy, za nimi vlevo 2 vodorovná schodišťová ramena a vpravo podesta), `CAMPAIGN_LEVELS`, `UPGRADES`, `buildDailyLevel`.
+- `levels.ts` — `TOWER_LEVEL` (U-chodba `8 × 4,2 m` + dvě `4 × 1,5 m`, nahoře 2 byty, dole 2 výtahy, za nimi uzavřené dvouramenné schodiště bez průchodu z pravé chodbičky), `CAMPAIGN_LEVELS`, `UPGRADES`, `buildDailyLevel`.
 - `worldNav.ts` — čistá logika navigace (union-kolize bez bariér na přechodech do chodbiček, `WALL_PAD = 0.16`): `isPointInRooms`, `moveWithCollision`, `getLevelSpawn`, `clampToNearestRoom`, `getWorkZones`, `distance2D`.
-- `worldNav.test.ts` — unit testy půdorysu, průjezdu Kachny do obou chodbiček a BFS dosažitelnosti všech pracovních zón.
+- `worldNav.test.ts` — unit testy půdorysu, uzavřených stěn schodiště (`x = ±2.5`), průjezdu Kachny do obou chodbiček a BFS dosažitelnosti všech pracovních zón.
 - `pokornyCalls.ts` — 3 reakce na hovor Pokorného (`calm`, `funny`, `firm`) s rozdílnými následky a eskalací hovorů podle patra.
 - `towerFloors.ts` — generátor 16 pater paneláku (`Patro 1`–`16`, finále s Pokorným v 16. patře).
 - `beerNight.ts` — čistá logika mezihry Pivní noc (rovnováha, odmítání piv, pití vody, výdrž Pipapa).
@@ -37,7 +37,8 @@ Stručná orientační mapa projektu. Každý zdrojový soubor má pod 420 řád
 - `stepTools.ts` — všech 7 3D nástrojů pro pracovní kroky (`stepToToolKey`, `buildVacuumModel`, `buildPrimerRollerModel`, `buildKnifeModel`, `buildGlueTrowelModel`, `buildSkirtingToolModel`, `buildAllStepTools`).
 - `models.ts` — 3D modely postav: `buildPipapModel` (blond dredy, oranžové oblečení), `buildPepaModel` (hnědé dredy), `buildPerryModel` (plešatý), `buildJuveModel` (plešatý), `buildPokornyModel` (malý, tlustý, černovlasý), `animateCharacterWalk`.
 - `outdoorBuilder.ts` — `buildCaravanWorld` a `buildRaceWorld` (karavan, domek, pes, krystal, závod v kačákách, schody).
-- `towerBuilder.ts` — `buildTowerSketchStructure` a `addApartmentDoor`: přesný půdorys podle ručního náčrtu včetně navázaných stěn schodiště a požárních dveří `SCHODY`.
+- `towerBuilder.ts` — `buildTowerSketchStructure` a `addApartmentDoor`: přesný půdorys podle ručního náčrtu (byty, výtahy, boční dveře).
+- `stairwellBuilder.ts` — `buildTowerStairwell`: uzavřené dvouramenné panelákové schodiště (pevná pravá stěna místo průchodu, požární dveře `SCHODY`, teracové stupně, protiskluzové hrany, podstupnice, zapuštěná `PODESTA`, spojité zábradlí se sloupky).
 - `sceneBuilder.ts` — `buildSceneWorld`: spojuje interiérové místnosti, `towerBuilder.ts`, NPC posádku (Pepa, Perry, Juve) a 3D pracovní zóny.
 - `jobController.ts` — `JobWalkController`: pohyb WASD/šipky/joystick/klepnutí na podlahu, kolize, animace chůze, postup pracovních kroků přímo v zónách.
 - `ThreeViewport.tsx` — `ThreeViewport`: WebGLRenderer, `isSoftwareGl` guard, raycast klepnutí na podlahu, částicový pool, plynulá kamera sledující Pipapa.

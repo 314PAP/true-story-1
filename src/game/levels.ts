@@ -13,7 +13,7 @@ export const UPGRADES: UpgradeDef[] = [
  * Střed: široká plocha před výtahy 8 m × 4,20 m (z: -2.1 .. +2.1).
  * Dvě chodbičky do U po stranách: 4 m × 1,5 m (z: +2.1 .. +6.1).
  * Dole uprostřed (z: +2.1 .. +3.5): blok se dvěma výtahy vedle sebe (čelní dveře směrem do plochy 8×4,2).
- * Za výtahy (z: +3.5 .. +6.1): vlevo dvě rovnoběžná vodorovná ramena schodiště (nahoru i dolů), vpravo průchozí podesta.
+ * Za výtahy (z: +3.5 .. +6.1): uzavřené dvouramenné schodiště oddělené pevnými stěnami (průchod z pravé chodbičky je uzavřen stěnou).
  */
 export const TOWER_LEVEL: LevelDef = {
   id: 'tower_u',
@@ -29,7 +29,6 @@ export const TOWER_LEVEL: LevelDef = {
     { id: 'main', x: -4.0, z: -2.1, w: 8.0, d: 4.2 },
     { id: 'left_wing', x: -4.0, z: 2.1, w: 1.5, d: 4.0 },
     { id: 'right_wing', x: 2.5, z: 2.1, w: 1.5, d: 4.0 },
-    { id: 'stair_landing', x: 0.7, z: 3.5, w: 1.8, d: 2.6 },
   ],
   seams: [
     { id: 'm1', x1: -2.0, z1: -2.1, x2: -2.0, z2: 2.1, kind: 'main' },

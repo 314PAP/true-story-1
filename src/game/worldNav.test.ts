@@ -3,21 +3,20 @@ import assert from 'node:assert/strict';
 import { TOWER_LEVEL } from './levels';
 import { clampToNearestRoom, getLevelSpawn, getWorkZones, isPointInRooms, moveWithCollision } from './worldNav';
 
-test('tower U-corridor matches sketch: 8x4.2 main, 4x1.5 wings, landing behind bottom elevators', () => {
+test('tower U-corridor matches sketch: 8x4.2 main, 4x1.5 wings, stairwell closed off by walls', () => {
   const main = TOWER_LEVEL.rooms.find((r) => r.id === 'main');
   const left = TOWER_LEVEL.rooms.find((r) => r.id === 'left_wing');
   const right = TOWER_LEVEL.rooms.find((r) => r.id === 'right_wing');
   const landing = TOWER_LEVEL.rooms.find((r) => r.id === 'stair_landing');
 
-  assert.ok(main && left && right && landing);
+  assert.ok(main && left && right);
+  assert.equal(landing, undefined, 'stairwell landing must not be walkable through the right wall');
   assert.equal(main.w, 8.0);
   assert.equal(main.d, 4.2);
   assert.equal(left.w, 1.5);
   assert.equal(left.d, 4.0);
   assert.equal(right.w, 1.5);
   assert.equal(right.d, 4.0);
-  // Stair landing sits strictly behind the bottom elevator block (z = 2.1..3.3 -> landing starts at 3.3)
-  assert.ok(landing.z >= main.z + main.d + 1.0);
 });
 
 import { STEP_ORDER } from './types';
@@ -28,11 +27,11 @@ function walkSteps(start: { x: number; z: number }, vx: number, vz: number, step
   return pos;
 }
 
-test('Kachna passes seamlessly from main hall into BOTH U-corridor wings and onto right podesta', () => {
+test('Kachna enters BOTH U-corridor wings while stairwell walls and elevators stay solidly blocked', () => {
   const sp = getLevelSpawn(TOWER_LEVEL);
   assert.ok(isPointInRooms(sp.x, sp.z, TOWER_LEVEL.rooms));
 
-  // Solid elevator core still blocks walking straight south from center
+  // Solid elevator core blocks walking straight south from center
   const blocked = walkSteps({ x: 0, z: 1.75 }, 0, 0.1, 15, TOWER_LEVEL.rooms);
   assert.ok(blocked.z <= 1.98, `expected blocked near elevator, got z=${blocked.z}`);
 
@@ -40,13 +39,17 @@ test('Kachna passes seamlessly from main hall into BOTH U-corridor wings and ont
   let p = walkSteps(sp, -0.1, -0.02, 33, TOWER_LEVEL.rooms);
   p = walkSteps(p, 0, 0.1, 35, TOWER_LEVEL.rooms);
   assert.ok(p.x < -2.6 && p.z > 3.6, `left wing must be reachable, got (${p.x.toFixed(2)}, ${p.z.toFixed(2)})`);
+  // Cannot walk right through left stairwell wall / closed door at x = -2.5
+  const blockedLeft = walkSteps(p, 0.1, 0, 20, TOWER_LEVEL.rooms);
+  assert.ok(blockedLeft.x <= -2.64, `left stairwell wall must block entry, got x=${blockedLeft.x.toFixed(2)}`);
 
-  // Walk straight into RIGHT wing and turn left onto PODESTA behind elevators
+  // Walk straight into RIGHT wing
   let r = walkSteps(sp, 0.1, -0.02, 33, TOWER_LEVEL.rooms);
   r = walkSteps(r, 0, 0.1, 40, TOWER_LEVEL.rooms);
   assert.ok(r.x > 2.6 && r.z > 4.0, `right wing must be reachable, got (${r.x.toFixed(2)}, ${r.z.toFixed(2)})`);
-  r = walkSteps(r, -0.1, 0, 18, TOWER_LEVEL.rooms);
-  assert.ok(r.x < 2.2 && r.z > 4.0, `podesta must be reachable from right wing, got (${r.x.toFixed(2)}, ${r.z.toFixed(2)})`);
+  // Cannot walk left through the newly closed right stairwell wall at x = 2.5
+  const blockedRight = walkSteps(r, -0.1, 0, 25, TOWER_LEVEL.rooms);
+  assert.ok(blockedRight.x >= 2.64, `right stairwell wall must block entry into PODESTA, got x=${blockedRight.x.toFixed(2)}`);
 });
 
 test('all work zones across all 8 steps are walkable and BFS-reachable from spawn', () => {
