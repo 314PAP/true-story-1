@@ -23,6 +23,7 @@ Stručná orientační mapa projektu. Každý zdrojový soubor má pod 420 řád
 - `worldNav.ts` — čistá logika navigace (union-kolize bez bariér na přechodech do chodbiček, `WALL_PAD = 0.16`): `isPointInRooms`, `moveWithCollision`, `getLevelSpawn`, `clampToNearestRoom`, `getWorkZones`, `distance2D`.
 - `worldNav.test.ts` — unit testy půdorysu, uzavřených stěn schodiště (`x = ±2.5`), průjezdu Kachny do obou chodbiček a BFS dosažitelnosti všech pracovních zón.
 - `pokornyCalls.ts` — 3 reakce na hovor Pokorného (`calm`, `funny`, `firm`), eskalace podle patra a limit `MAX_POKORNY_CALLS_PER_FLOOR = 2` (`canPokornyCallAgain`).
+- `crewStress.ts` — logika pracovních rolí a stupňovaného stresu kolegů Perryho, Jiříka a Juveho (`calm` → `worried` → `stressed` → `panicked`) podle patra a tlaku Pokorného.
 - `towerFloors.ts` — generátor 16 pater paneláku (`Patro 1`–`16`, finále s Pokorným v 16. patře).
 - `beerNight.ts` — čistá logika mezihry Pivní noc (rovnováha, odmítání piv, pití vody, výdrž Pipapa).
 - `features.test.ts` — unit testy voleb Pokorného, 16 pater a mezihry Pivní noc.
@@ -32,16 +33,17 @@ Stručná orientační mapa projektu. Každý zdrojový soubor má pod 420 řád
 - `firebase.ts` — `FIREBASE_FALLBACK_CONFIG` s tichým lokálním fallbackem.
 
 ## 3D engine (`src/three/`)
-- `textures.ts` — `createTexturePack`, procedurální PBR `CanvasTexture`.
+- `textures.ts` — `createTexturePack`, procedurální PBR `CanvasTexture` (výrazný teracový vinyl + `pvcRoughness`, omítka paneláku s pruhem, broušený nerez výtahů).
 - `props.ts` — 3D rekvizity a nářadí (`buildKachnaModel`, zelená `buildListerkaModel` podle fotky s chromovou přírubou, tryskou a stočeným kabelem, `buildKacakyModel`, `buildPvcRoll`, `buildCaravanGroup`).
 - `stepTools.ts` — všech 7 3D nástrojů pro pracovní kroky (`stepToToolKey`, `buildVacuumModel`, `buildPrimerRollerModel`, `buildKnifeModel`, `buildGlueTrowelModel`, `buildSkirtingToolModel` s lepidlem a nožem na lepení soklů, `buildAllStepTools`).
-- `models.ts` — 3D modely postav (`buildPipapModel`, `buildPepaModel`, `buildPerryModel`, `buildJuveModel`, `buildPokornyModel`), `animateCharacterWalk` a dřepící/ohnutá póza `animateCharacterWeld`.
+- `models.ts` — 3D modely postav (`buildPipapModel`, `buildPepaModel`, `buildPerryModel` s metrem, `buildJirikModel` s kyblíkem, `buildJuveModel` s hladítkem, `buildPokornyModel`), `animateCharacterWalk` a dřepící póza `animateCharacterWeld`.
+- `crewAnimator.ts` — `CrewAnimator`: aktivní pohyb, měření, nošení a stupňované nervózní chování kolegů podle tlaku Pokorného (až panika Jiříka).
 - `outdoorBuilder.ts` — `buildCaravanWorld` a `buildRaceWorld` (karavan, domek, pes, krystal, závod v kačákách, schody).
-- `towerBuilder.ts` — `buildTowerSketchStructure` a `addApartmentDoor`: přesný půdorys podle ručního náčrtu (byty, výtahy, boční dveře).
+- `towerBuilder.ts` — `buildTowerSketchStructure` a `addApartmentDoor`: kazetové dveře, zvonky, prahy, nástěnka, hasičák, svítidla a tlačítka výtahů.
 - `stairwellBuilder.ts` — `buildTowerStairwell`: uzavřené dvouramenné panelákové schodiště (pevná pravá stěna, požární dveře `SCHODY`, teracové stupně, podesty bez z-fightingu s odděleným podkladem a `polygonOffset` na štítcích, spojité zábradlí se sloupky).
-- `sceneBuilder.ts` — `buildSceneWorld`: vylepšené PBR materiály, interiérové místnosti, `towerBuilder.ts`, NPC posádka (Pepa, Perry, Juve) a spoje viditelné až po položení PVC.
+- `sceneBuilder.ts` — `buildSceneWorld`: `MeshPhysicalMaterial` s `clearcoat` pro položené PVC, role skryté po položení (`pvcRolls`), spoje zmizí po svaření, NPC Perry/Jiřík/Juve.
 - `jobController.ts` — `JobWalkController`: pohyb WASD/šipky/joystick/klepnutí na podlahu (`lockMoveKeys` při svařování), kolize, animace chůze, postup pracovních kroků přímo v zónách.
-- `ThreeViewport.tsx` — `ThreeViewport`: WebGLRenderer, kvalitnější světla a stíny (`2048` desktop / `1024` mobil), `isSoftwareGl` guard, raycast klepnutí na podlahu, částicový pool, plynulá kamera sledující Pipapa.
+- `ThreeViewport.tsx` — `ThreeViewport`: WebGLRenderer, světla a stíny (`2048` desktop / `1024` mobil + `corridorGlow`), barevné částice podle kroku, napojení `CrewAnimator`.
 
 ## Rozhraní (`src/components/` a `src/`)
 - `src/App.tsx` — hlavní shell hry, stavový automat, napojení 16 pater, hovorů Pokorného, `BeerNightModal` a `FinaleCutscene`.

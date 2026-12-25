@@ -12,7 +12,7 @@ interface HumanoidOpts {
   shirtColor: number;
   pantsColor: number;
   skinColor?: number;
-  hairStyle: 'dreads' | 'bald';
+  hairStyle: 'dreads' | 'bald' | 'short';
   dreadColor?: number;
   headbandColor?: number;
 }
@@ -126,6 +126,13 @@ function buildHumanoid(shadowTex: THREE.Texture, opts: HumanoidOpts): THREE.Grou
       band.position.set(0, 0.82, 0);
       upperBodyPivot.add(band);
     }
+  } else if (opts.hairStyle === 'short') {
+    const hair = new THREE.Mesh(
+      new THREE.SphereGeometry(0.188, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.56),
+      mat(opts.dreadColor ?? 0x3b2a1c, 0.85, 0.04)
+    );
+    hair.position.set(0, 0.76, 0.01);
+    upperBodyPivot.add(hair);
   } else {
     const sheen = new THREE.Mesh(
       new THREE.SphereGeometry(0.181, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.42),
@@ -160,29 +167,63 @@ export function buildPepaModel(shadowTex: THREE.Texture): THREE.Group {
   });
 }
 
-/** Perry — plešatý */
-export function buildPerryModel(shadowTex: THREE.Texture): THREE.Group {
-  return buildHumanoid(shadowTex, {
-    shirtColor: 0x2cb5a0,
-    pantsColor: 0x2b3a4a,
-    hairStyle: 'bald',
-    skinColor: 0xd9ac88,
-  });
+function attachCrewPropAndHalo(g: THREE.Group, prop: 'tape' | 'bucket' | 'trowel'): THREE.Group {
+  const { rightArmPivot } = g.userData as { rightArmPivot?: THREE.Group };
+  if (rightArmPivot) {
+    if (prop === 'tape') {
+      const tape = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.06), mat(0xf5a623, 0.35, 0.2));
+      tape.position.set(0, -0.44, -0.05);
+      rightArmPivot.add(tape);
+    } else if (prop === 'bucket') {
+      const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.22, 10), mat(0xf4f6f8, 0.42, 0.1));
+      bucket.position.set(0, -0.52, -0.04);
+      rightArmPivot.add(bucket);
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.138, 0.138, 0.035, 10), mat(0x2cb5a0, 0.4, 0.15));
+      lid.position.set(0, -0.41, -0.04);
+      rightArmPivot.add(lid);
+    } else {
+      const board = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.03, 0.12), mat(0xd8c3a5, 0.65, 0.08));
+      board.position.set(0, -0.45, -0.07);
+      rightArmPivot.add(board);
+    }
+  }
+  const stressHalo = new THREE.Mesh(
+    new THREE.TorusGeometry(0.17, 0.025, 8, 18),
+    new THREE.MeshBasicMaterial({ color: 0xf6d860, transparent: true, opacity: 0.45 })
+  );
+  stressHalo.rotation.x = Math.PI / 2;
+  stressHalo.position.set(0, 1.88, 0);
+  stressHalo.visible = false;
+  g.add(stressHalo);
+  g.userData.stressHalo = stressHalo;
+  return g;
 }
 
-/** Juve — plešatý */
+/** Perry — plešatý, tyrkysové oblečení, drží svinovací metr */
+export function buildPerryModel(shadowTex: THREE.Texture): THREE.Group {
+  return attachCrewPropAndHalo(buildHumanoid(shadowTex, {
+    shirtColor: 0x2cb5a0, pantsColor: 0x2b3a4a, hairStyle: 'bald', skinColor: 0xd9ac88,
+  }), 'tape');
+}
+
+/** Jiřík — modré pracovní oblečení, krátké vlasy, nosí kyblík lepidla */
+export function buildJirikModel(shadowTex: THREE.Texture): THREE.Group {
+  return attachCrewPropAndHalo(buildHumanoid(shadowTex, {
+    shirtColor: 0x3b82d6, pantsColor: 0x283546, hairStyle: 'short', dreadColor: 0x3c2c1f, skinColor: 0xdab08c,
+  }), 'bucket');
+}
+
+/** Juve — plešatý, fialové oblečení, drží hladítko */
 export function buildJuveModel(shadowTex: THREE.Texture): THREE.Group {
-  return buildHumanoid(shadowTex, {
-    shirtColor: 0x9c62cc,
-    pantsColor: 0x2a333f,
-    hairStyle: 'bald',
-    skinColor: 0xd39f7b,
-  });
+  return attachCrewPropAndHalo(buildHumanoid(shadowTex, {
+    shirtColor: 0x9c62cc, pantsColor: 0x2a333f, hairStyle: 'bald', skinColor: 0xd39f7b,
+  }), 'trowel');
 }
 
 export function buildCrewModel(id: CharacterId, shadowTex: THREE.Texture): THREE.Group {
   if (id === 'pepa') return buildPepaModel(shadowTex);
   if (id === 'perry') return buildPerryModel(shadowTex);
+  if (id === 'jirik') return buildJirikModel(shadowTex);
   if (id === 'juve') return buildJuveModel(shadowTex);
   return buildPipapModel(shadowTex);
 }

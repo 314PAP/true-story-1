@@ -40,29 +40,54 @@ export function addApartmentDoor(
   const leafMat = track(new THREE.MeshStandardMaterial({ color: doorColor, roughness: 0.62, metalness: 0.05 }));
   const handleMat = track(new THREE.MeshStandardMaterial({ color: 0xe3b857, roughness: 0.28, metalness: 0.85 }));
 
-  const frame = new THREE.Mesh(track(new THREE.BoxGeometry(1.12, 2.08, 0.08)), frameMat);
-  frame.position.set(0, 1.04, 0.02);
+  const frame = new THREE.Mesh(track(new THREE.BoxGeometry(1.14, 2.1, 0.09)), frameMat);
+  frame.position.set(0, 1.05, 0.02);
   g.add(frame);
 
   const leaf = new THREE.Mesh(track(new THREE.BoxGeometry(0.94, 1.98, 0.06)), leafMat);
-  leaf.position.set(0, 0.99, 0.05);
+  leaf.position.set(0, 0.99, 0.055);
+  leaf.castShadow = true;
   g.add(leaf);
 
-  const handle = new THREE.Mesh(track(new THREE.BoxGeometry(0.14, 0.04, 0.07)), handleMat);
-  handle.position.set(0.32, 0.98, 0.09);
+  // Recessed decorative door panels (top & bottom kazety)
+  const panelMat = track(new THREE.MeshStandardMaterial({ color: doorColor, roughness: 0.72, metalness: 0.04 }));
+  const pTop = new THREE.Mesh(track(new THREE.BoxGeometry(0.68, 0.68, 0.02)), panelMat);
+  pTop.position.set(0, 1.4, 0.088);
+  g.add(pTop);
+  const pBot = new THREE.Mesh(track(new THREE.BoxGeometry(0.68, 0.66, 0.02)), panelMat);
+  pBot.position.set(0, 0.56, 0.088);
+  g.add(pBot);
+
+  // Brass threshold strip + lock plate + handle
+  const sill = new THREE.Mesh(track(new THREE.BoxGeometry(0.96, 0.03, 0.14)), handleMat);
+  sill.position.set(0, 0.025, 0.06);
+  g.add(sill);
+  const plate = new THREE.Mesh(track(new THREE.BoxGeometry(0.05, 0.22, 0.02)), handleMat);
+  plate.position.set(0.35, 0.94, 0.09);
+  g.add(plate);
+  const handle = new THREE.Mesh(track(new THREE.BoxGeometry(0.15, 0.035, 0.07)), handleMat);
+  handle.position.set(0.3, 0.98, 0.105);
   g.add(handle);
 
-  const peep = new THREE.Mesh(track(new THREE.CylinderGeometry(0.02, 0.02, 0.04, 8)), handleMat);
+  const peep = new THREE.Mesh(track(new THREE.CylinderGeometry(0.024, 0.024, 0.04, 8)), handleMat);
   peep.rotation.x = Math.PI / 2;
-  peep.position.set(0, 1.48, 0.09);
+  peep.position.set(0, 1.5, 0.102);
   g.add(peep);
 
-  // Welcome doormat slightly raised above floor
+  // Wall doorbell & light switch beside door
+  const bellBox = new THREE.Mesh(track(new THREE.BoxGeometry(0.08, 0.14, 0.04)), track(new THREE.MeshStandardMaterial({ color: 0xedeae2, roughness: 0.45 })));
+  bellBox.position.set(0.68, 1.28, 0.03);
+  g.add(bellBox);
+  const bellBtn = new THREE.Mesh(track(new THREE.BoxGeometry(0.04, 0.04, 0.03)), track(new THREE.MeshStandardMaterial({ color: 0xf5a623, emissive: 0xf5a623, emissiveIntensity: 0.25 })));
+  bellBtn.position.set(0.68, 1.28, 0.055);
+  g.add(bellBtn);
+
+  // Textured welcome doormat slightly raised above floor
   const matMesh = new THREE.Mesh(
-    track(new THREE.BoxGeometry(0.84, 0.02, 0.42)),
-    track(new THREE.MeshStandardMaterial({ color: 0x4b4238, roughness: 0.96 }))
+    track(new THREE.BoxGeometry(0.86, 0.022, 0.44)),
+    track(new THREE.MeshStandardMaterial({ color: 0x4b3f33, roughness: 0.96 }))
   );
-  matMesh.position.set(0, 0.028, 0.34);
+  matMesh.position.set(0, 0.03, 0.36);
   g.add(matMesh);
 
   const plaqueTex = track(makePlaqueTexture(label, '#f5a623', '#1c252f', '#ffffff', 220));
@@ -70,7 +95,7 @@ export function addApartmentDoor(
     track(new THREE.PlaneGeometry(0.92, 0.26)),
     track(new THREE.MeshBasicMaterial({ map: plaqueTex }))
   );
-  plaque.position.set(0, 2.28, 0.06);
+  plaque.position.set(0, 2.24, 0.075);
   g.add(plaque);
 
   root.add(g);
@@ -138,17 +163,47 @@ export function buildTowerSketchStructure(
     root.add(sign);
   });
 
-  // --- OUTER SIDE WALLS (x = -4.0 and x = +4.0, cutaway height 2.15m) with side apartment doors ---
+  // --- OUTER SIDE WALLS (x = -4.0 and x = +4.0, cutaway height 2.15m) with trims & side apartment doors ---
   [-4.1, 4.1].forEach((wx) => {
     const sideWall = new THREE.Mesh(track(new THREE.BoxGeometry(0.2, 2.15, 8.5)), wallMat);
     sideWall.position.set(wx, 1.075, 2.05);
     sideWall.receiveShadow = true;
     root.add(sideWall);
+    const sideTrim = new THREE.Mesh(track(new THREE.BoxGeometry(0.25, 0.08, 8.55)), frameMat);
+    sideTrim.position.set(wx, 2.18, 2.05);
+    root.add(sideTrim);
   });
   addApartmentDoor(root, track, -4.0, -0.35, Math.PI / 2, 'BYT 3', 0x684c38);
   addApartmentDoor(root, track, 4.0, -0.35, -Math.PI / 2, 'BYT 4', 0x684c38);
   addApartmentDoor(root, track, -4.0, 4.15, Math.PI / 2, 'BYT 5', 0x5c4635);
   addApartmentDoor(root, track, 4.0, 4.15, -Math.PI / 2, 'BYT 6', 0x5c4635);
+
+  // Corridor props: cork notice board on top wall & red fire extinguisher near lift core
+  const boardFrame = new THREE.Mesh(track(new THREE.BoxGeometry(1.16, 0.72, 0.06)), frameMat);
+  boardFrame.position.set(-0.92, 1.38, -2.07);
+  root.add(boardFrame);
+  const cork = new THREE.Mesh(track(new THREE.BoxGeometry(1.04, 0.6, 0.04)), track(new THREE.MeshStandardMaterial({ color: 0xb08354, roughness: 0.9 })));
+  cork.position.set(-0.92, 1.38, -2.045);
+  root.add(cork);
+  [-0.28, 0.0, 0.24].forEach((ox, idx) => {
+    const note = new THREE.Mesh(track(new THREE.BoxGeometry(0.22, 0.28, 0.015)), track(new THREE.MeshBasicMaterial({ color: idx === 1 ? 0xffe6a0 : 0xf4f6f8 })));
+    note.position.set(-0.92 + ox, 1.4 + (idx === 2 ? -0.08 : 0.04), -2.018);
+    root.add(note);
+  });
+  // Fire extinguisher mounted near right apartment corner
+  const extBody = new THREE.Mesh(track(new THREE.CylinderGeometry(0.11, 0.11, 0.52, 12)), track(new THREE.MeshStandardMaterial({ color: 0xc92d27, roughness: 0.3, metalness: 0.25 })));
+  extBody.position.set(3.62, 0.28, -1.82);
+  extBody.castShadow = true;
+  root.add(extBody);
+  const extTop = new THREE.Mesh(track(new THREE.CylinderGeometry(0.05, 0.08, 0.1, 10)), frameMat);
+  extTop.position.set(3.62, 0.58, -1.82);
+  root.add(extTop);
+  // Warm ceiling sconce glow strips along top wall
+  [-1.05, 1.05].forEach((lx) => {
+    const fixture = new THREE.Mesh(track(new THREE.BoxGeometry(0.68, 0.08, 0.12)), track(new THREE.MeshStandardMaterial({ color: 0xfff3d4, emissive: 0xffdf9a, emissiveIntensity: 0.65, roughness: 0.2 })));
+    fixture.position.set(lx, 2.28, -2.05);
+    root.add(fixture);
+  });
 
   // --- BOTTOM CENTRAL ELEVATOR CORE (x: -2.5..+2.5, z: +2.1..+3.5) ---
   // Low 0.92m architectural cutaway so Pipap standing in front of the elevators remains clearly visible
@@ -191,6 +246,12 @@ export function buildTowerSketchStructure(
     sill.position.set(ex, 0.025, 1.98);
     root.add(sill);
 
+    const callPanel = new THREE.Mesh(track(new THREE.BoxGeometry(0.14, 0.26, 0.04)), frameMat);
+    callPanel.position.set(ex + (i === 0 ? 0.92 : -0.92), 0.56, 2.08);
+    root.add(callPanel);
+    const ledBtn = new THREE.Mesh(track(new THREE.BoxGeometry(0.06, 0.06, 0.02)), track(new THREE.MeshBasicMaterial({ color: 0x2cb5a0 })));
+    ledBtn.position.set(ex + (i === 0 ? 0.92 : -0.92), 0.58, 2.05);
+    root.add(ledBtn);
     const lblTex = track(makePlaqueTexture(i === 0 ? 'VÝTAH 1' : 'VÝTAH 2', '#f5a623', '#19222b', '#ffd27a', 200));
     const lbl = new THREE.Mesh(track(new THREE.PlaneGeometry(1.3, 0.34)), track(new THREE.MeshBasicMaterial({ map: lblTex })));
     lbl.rotation.x = -Math.PI / 2;

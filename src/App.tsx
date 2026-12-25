@@ -17,6 +17,7 @@ import { canPokornyCallAgain, getNextCallIntervalMs, getPokornyChoiceEffect, get
 import { calculateJobScore, computeNextStreak, evaluateNewBadges, getUpgradeCost, parseChallengeParams } from './game/rules';
 import { loadSave, loadSettings, persistSave, saveSettings } from './game/storage';
 import { pickQuote, pickStepQuote } from './game/story';
+import { getCrewStressLevel, pickCrewStressQuote } from './game/crewStress';
 import {
   STEP_ORDER,
   type GameMode,
@@ -66,6 +67,7 @@ export default function App() {
   const [evidenceCount, setEvidenceCount] = useState(0);
   const [jobHud, setJobHud] = useState<JobHudState>(INITIAL_HUD);
   const [needRollOut, setNeedRollOut] = useState(false);
+  const [pokornyCallCount, setPokornyCallCount] = useState(0);
   const callDelayDeltaRef = useRef(0);
   const callCountRef = useRef(0);
   const stepResultsRef = useRef<StepResult[]>([]);
@@ -104,8 +106,7 @@ export default function App() {
         setMode('job');
         setStepIdx(startIdx);
         setStepResults([]);
-        stepResultsRef.current = [];
-        callCountRef.current = 0;
+        stepResultsRef.current = []; callCountRef.current = 0; setPokornyCallCount(0);
         setNeedRollOut(false);
         setPaused(false);
         jobStartRef.current = performance.now();
@@ -136,10 +137,8 @@ export default function App() {
     setStepIdx(0);
     setStepProgress(0);
     setStepResults([]);
-    stepResultsRef.current = [];
-    callCountRef.current = 0;
-    callDelayDeltaRef.current = 0;
-    setNeedRollOut(false);
+    stepResultsRef.current = []; callCountRef.current = 0; setPokornyCallCount(0);
+    callDelayDeltaRef.current = 0; setNeedRollOut(false);
     weldLockRef.current = false;
     setCombo(0);
     setComboMax(0);
@@ -192,12 +191,22 @@ export default function App() {
       if (!pokornyAlert && canPokornyCallAgain(callCountRef.current)) {
         soundEngine.playPhone();
         callCountRef.current += 1;
+        setPokornyCallCount(callCountRef.current);
         setPokornyQuote(getPokornyEscalatedQuote(activeLevel.towerFloor, lang, callCountRef.current));
         setPokornyAlert(true);
       }
     }, delayMs);
     return () => window.clearTimeout(timer);
   }, [screen, paused, mode, activeLevel.isBoss, activeLevel.callIntervalSec, activeLevel.towerFloor, pokornyAlert, lang]);
+
+  useEffect(() => {
+    if (screen !== 'playing' || paused || pokornyAlert || (mode !== 'job' && mode !== 'daily')) return;
+    const id = window.setInterval(() => {
+      const lvl = getCrewStressLevel(activeLevel.towerFloor ?? (activeLevel.isBoss ? 16 : 1), callCountRef.current, Boolean(activeLevel.isBoss), false);
+      showToast(pickCrewStressQuote(lvl, lang));
+    }, 18000);
+    return () => window.clearInterval(id);
+  }, [screen, paused, pokornyAlert, mode, activeLevel.towerFloor, activeLevel.isBoss, lang, showToast]);
 
   const handleStepComplete = useCallback((res: StepResult) => {
     const nextResults = [...stepResultsRef.current, res];
@@ -321,6 +330,7 @@ export default function App() {
           sceneMode={sceneMode} level={activeLevel} activeStep={activeStep} stepProgress={stepProgress}
           paused={paused} upgrades={save.upgrades} quality={settings.quality}
           crystalVisible={save.crystalFoundDate !== getTodayKey()} pokornyAlert={pokornyAlert}
+          pokornyCallCount={pokornyCallCount}
           moveMult={isSlowed ? 0.62 : 1.0} moveInputRef={moveInputRef} lockMoveKeysRef={weldLockRef}
           onJobHud={setJobHud} onAutoStepComplete={handleAutoStepComplete}
           raceStateRef={raceStateRef} burstTriggerRef={burstTriggerRef}

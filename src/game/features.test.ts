@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { getPokornyChoiceEffect, getNextCallIntervalMs, MAX_POKORNY_CALLS_PER_FLOOR, canPokornyCallAgain } from './pokornyCalls';
 import { TOWER_FLOOR_COUNT, buildTowerFloorLevel, getAllTowerFloors } from './towerFloors';
 import { calculateBeerNightScore, createBeerNightState, drinkWater, refuseBeer, steerBalance, stepBeerNight } from './beerNight';
+import { computeCrewPressure, getCrewStressLevel, pickCrewStressQuote } from './crewStress';
 
 test('Pokorny call offers 3 distinct choices with different consequences', () => {
   const calm = getPokornyChoiceEffect('calm');
@@ -49,4 +50,14 @@ test('Beer Night keeps Pipap standing, lets player refuse rounds and win cleanly
   assert.equal(st.status, 'won');
   assert.ok(st.buzz <= 92);
   assert.ok(calculateBeerNightScore(st) > 500);
+});
+
+test('Crew stress escalates with tower floor and Pokorny calls', () => {
+  assert.equal(getCrewStressLevel(1, 0, false, false), 'calm');
+  assert.equal(getCrewStressLevel(5, 1, false, false), 'worried');
+  assert.equal(getCrewStressLevel(10, 2, false, false), 'stressed');
+  assert.equal(getCrewStressLevel(16, 2, true, true), 'panicked');
+  assert.ok(computeCrewPressure(16, 2, true, false) > computeCrewPressure(1, 0, false, false));
+  const panicCs = pickCrewStressQuote('panicked', 'cs', 0).toLowerCase();
+  assert.ok(panicCs.includes('nezaplatí') || panicCs.includes('zadarmo') || panicCs.includes('nepokorný'));
 });

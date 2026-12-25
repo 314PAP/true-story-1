@@ -32,6 +32,7 @@ export interface BuiltWorld {
   skirtingMeshes: THREE.Mesh[];
   seamMeshes: THREE.Mesh[];
   floorOverlays: THREE.Mesh[];
+  pvcRolls: THREE.Group[];
   zoneVisuals: ZoneVisual[];
   walkMarker: THREE.Mesh;
   floorClickPlane: THREE.Mesh;
@@ -64,6 +65,7 @@ export function buildSceneWorld(
   const skirtingMeshes: THREE.Mesh[] = [];
   const seamMeshes: THREE.Mesh[] = [];
   const floorOverlays: THREE.Mesh[] = [];
+  const pvcRolls: THREE.Group[] = [];
   let raceObstacles: THREE.Mesh[] = [];
   const zoneVisuals: ZoneVisual[] = [];
   const zonesGroup = new THREE.Group();
@@ -139,13 +141,25 @@ export function buildSceneWorld(
     (Object.values(tools) as THREE.Group[]).forEach((t) => { t.visible = false; });
   } else {
     const floorTex = getFloorTexture(pack, level.material);
-    const concMat = track(new THREE.MeshStandardMaterial({ map: pack.concrete, bumpMap: pack.concreteBump, bumpScale: 0.025, roughness: 0.85, color: 0xf4f5f7 }));
-    const pvcMat = track(new THREE.MeshStandardMaterial({ map: floorTex, bumpMap: pack.bumpFine, bumpScale: 0.015, roughness: 0.34, metalness: 0.06, color: 0xffffff }));
-    const wallMat = track(new THREE.MeshStandardMaterial({ map: pack.wallPlaster, roughness: 0.82, color: 0xfdfcfa }));
-    const skirtMat = track(new THREE.MeshStandardMaterial({ color: 0x3b434d, roughness: 0.48, metalness: 0.14 }));
+    const concMat = track(new THREE.MeshStandardMaterial({ map: pack.concrete, bumpMap: pack.concreteBump, bumpScale: 0.03, roughness: 0.88, color: 0xf4f5f7 }));
+    const pvcMat = track(new THREE.MeshPhysicalMaterial({
+      map: floorTex,
+      roughnessMap: pack.pvcRoughness,
+      bumpMap: pack.bumpFine,
+      bumpScale: 0.012,
+      roughness: 0.36,
+      metalness: 0.04,
+      clearcoat: 0.32,
+      clearcoatRoughness: 0.28,
+      color: 0xffffff,
+    }));
+    const wallMat = track(new THREE.MeshStandardMaterial({ map: pack.wallPlaster, roughness: 0.8, color: 0xfffdf9 }));
+    const skirtMat = track(new THREE.MeshStandardMaterial({ color: 0x343d48, roughness: 0.4, metalness: 0.16 }));
 
     const stepOrder: StepId[] = ['grind', 'vacuum', 'primer', 'layout', 'glue1', 'glue2', 'weld', 'skirting'];
-    const hasFloor = stepOrder.indexOf(activeStep) >= 4 || mode === 'menu';
+    const sIdxNow = stepOrder.indexOf(activeStep);
+    const hasFloor = sIdxNow >= 4 || mode === 'menu';
+    const showSeams = (sIdxNow >= 4 && sIdxNow < 7) || mode === 'menu';
 
     level.rooms.forEach((r) => {
       const base = new THREE.Mesh(track(new THREE.BoxGeometry(r.w, 0.14, r.d)), concMat);
@@ -153,9 +167,17 @@ export function buildSceneWorld(
       base.receiveShadow = true;
       root.add(base);
 
-      // Floor overlay only on playable PVC rooms (not stairwell landing)
+      // Floor overlay only on playable PVC rooms (not stairwell landing) with world-scaled UVs
       if (r.id !== 'stair_landing') {
-        const overlay = new THREE.Mesh(track(new THREE.PlaneGeometry(r.w - 0.04, r.d - 0.04)), pvcMat);
+        const planeGeo = track(new THREE.PlaneGeometry(r.w - 0.04, r.d - 0.04));
+        const uv = planeGeo.attributes.uv as THREE.BufferAttribute;
+        const sx = (r.w - 0.04) / 8.0;
+        const sz = (r.d - 0.04) / 4.2;
+        for (let vi = 0; vi < uv.count; vi++) {
+          uv.setXY(vi, uv.getX(vi) * sx, uv.getY(vi) * sz);
+        }
+        uv.needsUpdate = true;
+        const overlay = new THREE.Mesh(planeGeo, pvcMat);
         overlay.rotation.x = -Math.PI / 2;
         overlay.position.set(r.x + r.w / 2, 0.02, r.z + r.d / 2);
         overlay.visible = hasFloor;
@@ -197,7 +219,7 @@ export function buildSceneWorld(
       mesh.rotation.x = -Math.PI / 2;
       mesh.rotation.z = -Math.atan2(dx, dz);
       mesh.position.set((seam.x1 + seam.x2) / 2, 0.032, (seam.z1 + seam.z2) / 2);
-      mesh.visible = hasFloor;
+      mesh.visible = showSeams;
       seamMeshes.push(mesh);
       root.add(mesh);
     });
@@ -205,30 +227,34 @@ export function buildSceneWorld(
     for (let i = 0; i < 6; i++) {
       const sk = new THREE.Mesh(track(new THREE.BoxGeometry(1.28, 0.12, 0.05)), skirtMat);
       sk.position.set(main.x + 0.7 + i * 1.32, 0.08, main.z + 0.06);
-      sk.visible = stepOrder.indexOf(activeStep) >= 7;
+      sk.visible = sIdxNow >= 7;
       skirtingMeshes.push(sk);
       root.add(sk);
     }
 
-    const roll1 = buildPvcRoll(level.material === 'wood_oak' ? 0x9d744a : level.material === 'tile_stone' ? 0xbec0bc : 0x9098a0);
+    // PVC roll is visible only before the strips are laid (grind..layout), removed after laying
+    const rollColor = level.material === 'wood_oak' ? 0x9d744a : level.material === 'tile_stone' ? 0xc2c4be : level.material === 'pvc_warm' ? 0xc8a97e : 0x5c7c88;
+    const roll1 = buildPvcRoll(rollColor);
     roll1.position.set(0.75, 0, main.z + 0.52);
+    roll1.visible = !hasFloor || mode === 'menu';
+    pvcRolls.push(roll1);
     root.add(roll1);
 
-    // Crew NPCs: Pepa (brown dreads), Perry (bald), Juve (bald)
-    const pepa = buildCrewModel('pepa', pack.shadowDisc);
-    pepa.position.set(main.x + main.w - 0.65, 0, main.z + 1.95);
-    pepa.rotation.y = -0.95;
-    root.add(pepa);
-    crew.push(pepa);
-
+    // Active crew: Perry (bald, tape), Jiřík (short dark hair, glue bucket), Juve (bald, trowel)
     const perry = buildCrewModel('perry', pack.shadowDisc);
-    perry.position.set(main.x + 0.55, 0, main.z + 1.4);
+    perry.position.set(main.x + 0.75, 0, main.z + 1.15);
     perry.rotation.y = -0.8;
     root.add(perry);
     crew.push(perry);
 
+    const jirik = buildCrewModel('jirik', pack.shadowDisc);
+    jirik.position.set(main.x + main.w - 0.85, 0, main.z + 1.55);
+    jirik.rotation.y = -0.95;
+    root.add(jirik);
+    crew.push(jirik);
+
     const juve = buildCrewModel('juve', pack.shadowDisc);
-    juve.position.set(-3.2, 0, 4.9);
+    juve.position.set(-3.25, 0, 4.9);
     juve.visible = Boolean(level.isTower);
     juve.rotation.y = -0.2;
     root.add(juve);
@@ -256,7 +282,7 @@ export function buildSceneWorld(
 
   return {
     root, pipap, pipap2, pokorny, kachna, listerka, tools, crew, skirtingMeshes, seamMeshes,
-    floorOverlays, zoneVisuals, walkMarker, floorClickPlane, dogTail, crystal, raceObstacles,
+    floorOverlays, pvcRolls, zoneVisuals, walkMarker, floorClickPlane, dogTail, crystal, raceObstacles,
     setZonesForStep,
     dispose: () => disposables.forEach((d) => d.dispose()),
   };

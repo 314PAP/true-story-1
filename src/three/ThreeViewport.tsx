@@ -6,6 +6,7 @@ import { getUpgradeMultiplier } from '../game/rules';
 import { createTexturePack, type TexturePack } from './textures';
 import { buildSceneWorld, type BuiltWorld } from './sceneBuilder';
 import { JobWalkController, type MoveInput } from './jobController';
+import { CrewAnimator } from './crewAnimator';
 import type { GameMode, JobHudState, LevelDef, SaveData, Settings, StepId } from '../game/types';
 
 export interface ThreeViewportProps {
@@ -18,6 +19,7 @@ export interface ThreeViewportProps {
   quality: Settings['quality'];
   crystalVisible: boolean;
   pokornyAlert: boolean;
+  pokornyCallCount?: number;
   moveMult?: number;
   moveInputRef: React.MutableRefObject<MoveInput>;
   lockMoveKeysRef?: React.MutableRefObject<boolean>;
@@ -98,34 +100,34 @@ export function ThreeViewport(props: ThreeViewportProps) {
     const camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 100);
     camera.position.set(0, 5.8, 10.6);
 
-    scene.add(new THREE.HemisphereLight(0xd4e8fc, 0x5c5246, 0.98));
-    const keyLight = new THREE.DirectionalLight(0xfff0d4, 2.15);
+    scene.add(new THREE.HemisphereLight(0xdcecff, 0x6b5b49, 1.05));
+    const keyLight = new THREE.DirectionalLight(0xfff1d6, 2.35);
     keyLight.position.set(7.5, 14.5, 9.5);
     if (!isSoftwareGl) {
       keyLight.castShadow = true;
       const isMobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
       const mapSize = isMobile || propsRef.current.quality === 'low' ? 1024 : 2048;
       keyLight.shadow.mapSize.set(mapSize, mapSize);
-      keyLight.shadow.camera.left = -12;
-      keyLight.shadow.camera.right = 12;
-      keyLight.shadow.camera.top = 12;
-      keyLight.shadow.camera.bottom = -12;
-      keyLight.shadow.bias = -0.0004;
-      keyLight.shadow.normalBias = 0.02;
-      keyLight.shadow.radius = 2.4;
+      keyLight.shadow.camera.left = -12; keyLight.shadow.camera.right = 12;
+      keyLight.shadow.camera.top = 12; keyLight.shadow.camera.bottom = -12;
+      keyLight.shadow.bias = -0.0004; keyLight.shadow.normalBias = 0.02; keyLight.shadow.radius = 2.6;
     }
     scene.add(keyLight);
-    const rimLight = new THREE.DirectionalLight(0x7cc4e8, 0.72);
+    const rimLight = new THREE.DirectionalLight(0x7ac8f0, 0.85);
     rimLight.position.set(-8, 6.5, -9);
     scene.add(rimLight);
+    const corridorGlow = new THREE.PointLight(0xffe6b8, 1.35, 14, 1.4);
+    corridorGlow.position.set(0, 3.6, -0.4);
+    scene.add(corridorGlow);
 
     const maxAniso = isSoftwareGl ? 1 : Math.min(8, renderer.capabilities.getMaxAnisotropy());
     const textures: TexturePack = createTexturePack(maxAniso);
     const walkCtrl = new JobWalkController();
+    const crewAnim = new CrewAnimator();
     const unbindKeys = walkCtrl.bindKeys();
 
     // Pooled InstancedMesh particle ring buffer
-    const P_COUNT = 36;
+    const P_COUNT = 44;
     const pGeo = new THREE.OctahedronGeometry(0.06, 0);
     const pMat = new THREE.MeshStandardMaterial({ color: 0xf5c86b, roughness: 0.4, metalness: 0.1 });
     const particles = new THREE.InstancedMesh(pGeo, pMat, P_COUNT);
@@ -162,6 +164,7 @@ export function ThreeViewport(props: ThreeViewportProps) {
       (scene.fog as THREE.Fog).color.copy(skyColor);
       activeWorld = buildSceneWorld(p.sceneMode, p.level, textures, p.activeStep);
       scene.add(activeWorld.root);
+      crewAnim.reset(p.level);
       if (p.sceneMode === 'job' || p.sceneMode === 'daily') {
         walkCtrl.resetForLevel(p.level, activeWorld, p.activeStep);
       }
@@ -282,15 +285,34 @@ export function ThreeViewport(props: ThreeViewportProps) {
           );
           _target.set(0, isPortrait ? -0.4 : 0.1, 1.3);
           w.kachna.position.x = 0.85 + Math.sin(elapsed * 0.8) * 0.2;
+          crewAnim.update(w.crew, dt, elapsed, 'grind', 1, 0, false, false, false);
         } else {
           const stepOrder: StepId[] = ['grind', 'vacuum', 'primer', 'layout', 'glue1', 'glue2', 'weld', 'skirting'];
           const sIdx = stepOrder.indexOf(p.activeStep);
           const showFloor = sIdx >= 4;
+          const showSeams = sIdx >= 4 && sIdx < 7;
           w.floorOverlays.forEach((m) => (m.visible = showFloor));
-          w.seamMeshes.forEach((m) => (m.visible = showFloor));
+          w.pvcRolls.forEach((r) => (r.visible = !showFloor));
+          w.seamMeshes.forEach((m) => {
+            m.visible = showSeams;
+            if (showSeams && sIdx === 6) {
+              const fade = Math.max(0.15, 1 - p.stepProgress / 100);
+              (m.material as THREE.MeshStandardMaterial).opacity = fade;
+              (m.material as THREE.MeshStandardMaterial).transparent = fade < 0.99;
+              m.scale.x = fade;
+            } else if (showSeams) {
+              (m.material as THREE.MeshStandardMaterial).opacity = 1;
+              (m.material as THREE.MeshStandardMaterial).transparent = false;
+              m.scale.x = 1;
+            }
+          });
+          pMat.color.setHex(
+            p.activeStep === 'weld' ? 0xffae42 : p.activeStep === 'primer' || p.activeStep === 'glue1' || p.activeStep === 'glue2' ? 0x62e5d0 : p.activeStep === 'grind' ? 0xd9d2c5 : 0xf5c86b
+          );
           const skirtCount = sIdx >= 7 ? Math.round((p.stepProgress / 100) * w.skirtingMeshes.length) : 0;
           w.skirtingMeshes.forEach((m, i) => (m.visible = i < skirtCount));
           w.pokorny.visible = Boolean(p.level.isBoss) || p.pokornyAlert;
+          crewAnim.update(w.crew, dt, elapsed, p.activeStep, p.level.towerFloor ?? (p.level.isBoss ? 16 : 1), p.pokornyCallCount ?? 0, Boolean(p.level.isBoss), p.pokornyAlert, p.paused);
 
           const mult =
             p.activeStep === 'grind'
