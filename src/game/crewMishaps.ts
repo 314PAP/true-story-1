@@ -1,6 +1,13 @@
 import type { Lang, StepId } from './types';
 
-export type MishapId = 'spilled_vacuum' | 'spilled_glue' | 'tangled_cable' | 'dropped_skirting';
+export type MishapId =
+  | 'spilled_vacuum'
+  | 'spilled_glue'
+  | 'tangled_cable'
+  | 'dropped_skirting'
+  | 'blunt_blade'
+  | 'primer_puddle'
+  | 'coffee_scare';
 
 export interface CrewMishap {
   id: MishapId;
@@ -22,7 +29,7 @@ export const CREW_MISHAPS: CrewMishap[] = [
     },
     actionLabel: { cs: 'Zamést prach', en: 'Sweep dust' },
     doneQuote: {
-      cs: 'Juve: Díky Pipape, už to zase vypadá jak v obýváku!',
+      cs: 'Juve: Díky Pipape, už to zase vypadá čistě!',
       en: 'Juve: Thanks Pipap, looks spotless again!',
     },
     bonusCoins: 15,
@@ -41,29 +48,29 @@ export const CREW_MISHAPS: CrewMishap[] = [
       en: 'Jiřík: Phew, barely a drop wasted!',
     },
     bonusCoins: 20,
-    steps: ['layout', 'glue1', 'glue2'],
+    steps: ['glue1', 'glue2'],
   },
   {
     id: 'tangled_cable',
     requiredTaps: 3,
     title: {
-      cs: 'Perry zamotal kabel od listerky o nohu výtahu!',
-      en: 'Perry tangled the Lister cable by the lift!',
+      cs: 'Perry zamotal prodlužovák pod nohama!',
+      en: 'Perry tangled the power cord right underfoot!',
     },
     actionLabel: { cs: 'Rozmotat kabel', en: 'Untangle cable' },
     doneQuote: {
-      cs: 'Perry: Příště si na to udělám uzel — vlastně radši ne!',
-      en: 'Perry: Next time I will tie a knot — actually better not!',
+      cs: 'Perry: Příště si ho líp stočím, díky!',
+      en: 'Perry: Next time I will coil it neatly, thanks!',
     },
     bonusCoins: 15,
-    steps: ['glue2', 'weld'],
+    steps: ['grind', 'vacuum', 'glue2', 'weld'],
   },
   {
     id: 'dropped_skirting',
     requiredTaps: 3,
     title: {
-      cs: 'Juve shodil svazek soklových lišt do chodbičky!',
-      en: 'Juve knocked a bundle of skirting into the wing!',
+      cs: 'Juve shodil svazek soklových lišt podél stěny!',
+      en: 'Juve knocked over the stack of skirting strips!',
     },
     actionLabel: { cs: 'Srovnat lišty', en: 'Restack strips' },
     doneQuote: {
@@ -71,13 +78,61 @@ export const CREW_MISHAPS: CrewMishap[] = [
       en: 'Juve: All stacked straight, let us keep going!',
     },
     bonusCoins: 15,
-    steps: ['weld', 'skirting'],
+    steps: ['layout', 'weld', 'skirting'],
+  },
+  {
+    id: 'blunt_blade',
+    requiredTaps: 3,
+    title: {
+      cs: 'Perry ztupil nůž o starý hřebík u lišty! Vyměň čepel.',
+      en: 'Perry dulled the utility knife on an old tack! Swap the blade.',
+    },
+    actionLabel: { cs: 'Vyměnit čepel', en: 'Swap blade' },
+    doneQuote: {
+      cs: 'Perry: Ostrý jak břitva, tohle půjde samo!',
+      en: 'Perry: Razor sharp again, cuts like butter!',
+    },
+    bonusCoins: 18,
+    steps: ['layout', 'weld', 'skirting'],
+  },
+  {
+    id: 'primer_puddle',
+    requiredTaps: 3,
+    title: {
+      cs: 'Jiřík rozlil penetraci u stěny! Rychle ji rozválej.',
+      en: 'Jiřík spilled primer by the wall! Roll it out fast.',
+    },
+    actionLabel: { cs: 'Rozválet louži', en: 'Roll out puddle' },
+    doneQuote: {
+      cs: 'Jiřík: Parádně roztaženo, ani kapka nazmar!',
+      en: 'Jiřík: Spread smooth, crisis averted!',
+    },
+    bonusCoins: 18,
+    steps: ['primer', 'layout', 'glue1'],
+  },
+  {
+    id: 'coffee_scare',
+    requiredTaps: 3,
+    title: {
+      cs: 'Pozor, Juve málem převrhl konvici s kafem k podlaze!',
+      en: 'Watch out, Juve nearly spilled the coffee pot onto the floor!',
+    },
+    actionLabel: { cs: 'Chytit kafe', en: 'Catch coffee' },
+    doneQuote: {
+      cs: 'Juve: Uff, ani kapka na linu — a ještě zůstalo na napití!',
+      en: 'Juve: Phew, not a drop on the floor — and still drinkable!',
+    },
+    bonusCoins: 16,
+    steps: ['grind', 'vacuum', 'primer', 'layout', 'glue1', 'glue2', 'weld', 'skirting'],
   },
 ];
 
-export function pickMishapForStep(step: StepId, seed?: number): CrewMishap {
-  const candidates = CREW_MISHAPS.filter((m) => m.steps.includes(step));
-  const pool = candidates.length > 0 ? candidates : CREW_MISHAPS;
-  const idx = seed !== undefined ? Math.abs(seed) % pool.length : Math.floor(Math.random() * pool.length);
-  return pool[idx];
+export function pickMishapForStep(step: StepId, seed?: number, excludeIds: MishapId[] = []): CrewMishap {
+  const stepPool = CREW_MISHAPS.filter((m) => m.steps.includes(step));
+  const base = stepPool.length > 0 ? stepPool : CREW_MISHAPS;
+  const fresh = base.filter((m) => !excludeIds.includes(m.id));
+  const pool = fresh.length > 0 ? fresh : CREW_MISHAPS.filter((m) => !excludeIds.includes(m.id));
+  const finalPool = pool.length > 0 ? pool : base;
+  const idx = seed !== undefined ? Math.abs(seed) % finalPool.length : Math.floor(Math.random() * finalPool.length);
+  return finalPool[idx];
 }

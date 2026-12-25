@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Share2, RotateCcw, Home, Compass, Save, Check } from 'lucide-react';
+import { Share2, RotateCcw, Home, LayoutGrid, Save, Check } from 'lucide-react';
 import { submitScore } from '../game/firebase';
 import { buildChallengeUrl, isValidPlayerName, sanitizePlayerName } from '../game/rules';
 import { t } from '../game/i18n';
-import { MORE_GAMES_URL, type JobRunResult, type Lang, type LeaderboardTab } from '../game/types';
+import type { JobRunResult, Lang, LeaderboardTab } from '../game/types';
 
 interface ResultModalProps {
   lang: Lang;
@@ -12,7 +12,8 @@ interface ResultModalProps {
   onNameSaved: (name: string) => void;
   onReplayFinale?: () => void;
   onNextFloor?: () => void;
-  onSideJobs?: () => void;
+  onNextLevel?: () => void;
+  onSelectModes?: () => void;
   onRestart: () => void;
   onMenu: () => void;
 }
@@ -24,7 +25,8 @@ export function ResultModal({
   onNameSaved,
   onReplayFinale,
   onNextFloor,
-  onSideJobs,
+  onNextLevel,
+  onSelectModes,
   onRestart,
   onMenu,
 }: ResultModalProps) {
@@ -105,20 +107,27 @@ export function ResultModal({
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 text-center rounded-xl border border-white/15 bg-[#222d39] p-3">
-          <div>
+        {result.mode === 'kacaky' || result.mode === 'kacaky2p' || result.mode === 'stairs' ? (
+          <div className="rounded-xl border border-white/15 bg-[#222d39] p-3 text-center">
             <div className="small-ui text-[#b7c2ce]">{t(lang, 'time')}</div>
             <div className="body-ui font-bold tabular-nums">{result.timeSec.toFixed(1)} s</div>
           </div>
-          <div>
-            <div className="small-ui text-[#b7c2ce]">{t(lang, 'seam')}</div>
-            <div className="body-ui font-bold tabular-nums">{result.seamAccuracy}%</div>
+        ) : (
+          <div className="grid grid-cols-3 gap-2 text-center rounded-xl border border-white/15 bg-[#222d39] p-3">
+            <div>
+              <div className="small-ui text-[#b7c2ce]">{t(lang, 'time')}</div>
+              <div className="body-ui font-bold tabular-nums">{result.timeSec.toFixed(1)} s</div>
+            </div>
+            <div>
+              <div className="small-ui text-[#b7c2ce]">{t(lang, 'seam')}</div>
+              <div className="body-ui font-bold tabular-nums">{result.seamAccuracy}%</div>
+            </div>
+            <div>
+              <div className="small-ui text-[#b7c2ce]">{t(lang, 'waste')}</div>
+              <div className="body-ui font-bold tabular-nums">{result.wastePct}%</div>
+            </div>
           </div>
-          <div>
-            <div className="small-ui text-[#b7c2ce]">{t(lang, 'waste')}</div>
-            <div className="body-ui font-bold tabular-nums">{result.wastePct}%</div>
-          </div>
-        </div>
+        )}
 
         {/* Name + save score */}
         <form onSubmit={handleSave} className="flex flex-col gap-2">
@@ -182,29 +191,26 @@ export function ResultModal({
           </div>
         )}
 
-        {onNextFloor && (
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={onNextFloor}
-              className="touch-btn flex-1 rounded-xl bg-[#2cb5a0] px-4 font-extrabold text-[#0f1419] body-ui"
-            >
-              <span>{t(lang, 'nextFloor')} ({(result.towerFloor ?? 1) + 1}/16) →</span>
-            </button>
-            {onSideJobs && (
-              <button
-                type="button"
-                onClick={onSideJobs}
-                className="touch-btn rounded-xl border border-[#f5a623]/60 bg-[#f5a623]/15 px-3 font-bold text-[#ffd27f] small-ui"
-              >
-                <span>{t(lang, 'takeSideJobBtn')}</span>
-              </button>
-            )}
-          </div>
-        )}
+        {onNextFloor ? (
+          <button
+            type="button"
+            onClick={onNextFloor}
+            className="touch-btn w-full rounded-xl bg-[#2cb5a0] px-4 font-extrabold text-[#0f1419] body-ui"
+          >
+            <span>{t(lang, 'nextFloor')} ({(result.towerFloor ?? 1) + 1}/16) →</span>
+          </button>
+        ) : onNextLevel ? (
+          <button
+            type="button"
+            onClick={onNextLevel}
+            className="touch-btn w-full rounded-xl bg-[#2cb5a0] px-4 font-extrabold text-[#0f1419] body-ui"
+          >
+            <span>{t(lang, 'nextLevel')} →</span>
+          </button>
+        ) : null}
 
-        {/* Actions + Next Game link */}
-        <div className="grid grid-cols-3 gap-2 pt-1">
+        {/* Single clean row: Restart, Mode Select, Single Menu button */}
+        <div className={`grid gap-2 pt-1 ${onSelectModes ? 'grid-cols-3' : 'grid-cols-2'}`}>
           <button
             type="button"
             data-start="true"
@@ -214,6 +220,16 @@ export function ResultModal({
             <RotateCcw className="w-4 h-4" />
             <span>{t(lang, 'restart')}</span>
           </button>
+          {onSelectModes && (
+            <button
+              type="button"
+              onClick={onSelectModes}
+              className="touch-btn rounded-xl border border-[#2cb5a0]/70 bg-[#2cb5a0]/20 font-bold text-[#9bf5e5] small-ui"
+            >
+              <LayoutGrid className="w-4 h-4" />
+              <span>{t(lang, 'backToModes')}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={onMenu}
@@ -222,15 +238,6 @@ export function ResultModal({
             <Home className="w-4 h-4" />
             <span>{t(lang, 'toMenu')}</span>
           </button>
-          <a
-            href={MORE_GAMES_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="touch-btn rounded-xl border border-[#2cb5a0]/70 bg-[#2cb5a0]/20 font-bold text-[#9bf5e5] small-ui"
-          >
-            <Compass className="w-4 h-4" />
-            <span>{t(lang, 'nextGame')}</span>
-          </a>
         </div>
       </div>
     </div>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Maximize, Volume2, VolumeX, Smartphone, Play, RotateCcw, Home } from 'lucide-react';
+import { ArrowLeft, Maximize, Volume2, VolumeX, Smartphone, Play, RotateCcw, Home, LayoutGrid } from 'lucide-react';
 import { fetchLeaderboard } from '../game/firebase';
 import { t } from '../game/i18n';
 import { getStorySummary } from '../game/story';
@@ -250,11 +250,13 @@ export function PauseModal({
   lang,
   onResume,
   onRestart,
+  onSelectModes,
   onMenu,
 }: {
   lang: Lang;
   onResume: () => void;
   onRestart: () => void;
+  onSelectModes?: () => void;
   onMenu: () => void;
 }) {
   return (
@@ -277,6 +279,16 @@ export function PauseModal({
           <RotateCcw className="w-5 h-5" />
           <span>{t(lang, 'restart')}</span>
         </button>
+        {onSelectModes && (
+          <button
+            type="button"
+            onClick={onSelectModes}
+            className="touch-btn rounded-xl border border-[#2cb5a0]/50 bg-[#2cb5a0]/15 font-bold text-[#9bf5e5] body-ui"
+          >
+            <LayoutGrid className="w-5 h-5" />
+            <span>{t(lang, 'backToModes')}</span>
+          </button>
+        )}
         <button
           type="button"
           onClick={onMenu}

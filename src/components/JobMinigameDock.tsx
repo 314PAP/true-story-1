@@ -41,7 +41,7 @@ export function JobMinigameDock({
   onBurst,
 }: JobMinigameDockProps) {
   const startTimeRef = useRef(performance.now());
-  const targetLengths = useRef<number[]>([4.2, 2.0]).current;
+  const [targetLengths, setTargetLengths] = useState<number[]>([4.2, 2.0]);
   const [rotated, setRotated] = useState(false);
   const [cuts, setCuts] = useState<number[]>([4.5, 2.2]);
 
@@ -76,11 +76,18 @@ export function JobMinigameDock({
     startTimeRef.current = performance.now();
     onProgress(0);
     if (step === 'layout') {
-      const mainLen = level.isTower ? 4.2 : 4.0;
-      const wingLen = level.isTower ? 2.0 : 3.8;
-      targetLengths.splice(0, targetLengths.length, mainLen, wingLen);
+      const nextTargets = level.isTower
+        ? [4.2, 2.0]
+        : level.id === 'grandma_kitchen'
+          ? [4.0]
+          : level.id === 'manager_office'
+            ? [4.2]
+            : level.rooms.length > 1
+              ? [Number(level.rooms[0].d.toFixed(1)), Number(level.rooms[1].d.toFixed(1))]
+              : [Number(level.rooms[0].d.toFixed(1))];
+      setTargetLengths(nextTargets);
       setRotated(false);
-      setCuts([mainLen + 0.3, wingLen + 0.2]);
+      setCuts(nextTargets.map((v) => Number((v + 0.2).toFixed(1))));
     } else if (step === 'weld') {
       weldPosRef.current = 0;
       weldOffsetRef.current = 0;
@@ -209,7 +216,14 @@ export function JobMinigameDock({
     setWeldOffset(norm);
   };
 
-  const stripLabels = level.isTower ? [t(lang, 'stripMainGroup'), t(lang, 'stripWingGroup')] : undefined;
+  const stripLabels = level.isTower
+    ? [t(lang, 'stripMainGroup'), t(lang, 'stripWingGroup')]
+    : level.id === 'grandma_kitchen'
+      ? [t(lang, 'stripKitchenGroup')]
+      : targetLengths.length > 1
+        ? [t(lang, 'stripRoomGroup'), t(lang, 'stripWingRoomGroup')]
+        : [t(lang, 'stripRoomGroup')];
+  const hintCopy = step === 'layout' && !level.isTower ? t(lang, 'hintLayoutRoom') : t(lang, stepHintKey(step));
   const layoutStats = calculateLayoutWaste(targetLengths, cuts, rotated);
 
   return (
@@ -241,7 +255,7 @@ export function JobMinigameDock({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-[160px] flex-1">
             <h3 className="body-ui font-extrabold text-[#f5a623]">{t(lang, stepTitleKey(step))}</h3>
-            <p className="small-ui text-[#c2cdd8]">{needRollOut ? t(lang, 'rollFloorHint') : t(lang, stepHintKey(step))}</p>
+            <p className="small-ui text-[#c2cdd8]">{needRollOut ? t(lang, 'rollFloorHint') : hintCopy}</p>
           </div>
           {isAutoWalkStep && !needRollOut && (
             <div className="text-right tabular-nums shrink-0">
@@ -296,6 +310,7 @@ export function JobMinigameDock({
               lang={lang}
               targetLengths={targetLengths}
               labels={stripLabels}
+              rotateLabel={!level.isTower ? t(lang, 'rotateStripsRoom') : undefined}
               cuts={cuts}
               rotated={rotated}
               onChangeCut={(idx, val) => setCuts((prev) => prev.map((v, i) => (i === idx ? val : v)))}

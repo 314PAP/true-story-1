@@ -19,13 +19,13 @@ Stručná orientační mapa projektu. Každý zdrojový soubor má pod 420 řád
 - `types.ts` — typy a konstanty (`STEP_ORDER`, `APP_VERSION`, `BUILD_ID`, `LevelDef`, `SaveData`, `WorkZone`, `JobHudState`, `JobRunResult`).
 - `i18nCs.ts`, `i18nEn.ts`, `i18n.ts` — rozdělený CZ/EN slovník, `t(lang, key)`, `stepTitleKey`, `stepHintKey`.
 - `story.ts` — postavy (Pipap blond dredy + oranžové oblečení, krátkovlasí Perry, Jiřík a Juve — bez Pepy na zakázce, malý tlustý černovlasý Pokorný), šťavnaté hlášky bez opakování `pickQuote`, `pickStepQuote`, `getStorySummary`.
-- `levels.ts` — `TOWER_LEVEL` (Patro 1 U-chodby `8 × 4,2 m` + dvě `4 × 1,5 m`, 8 pásů), `SIDE_APARTMENT_LEVELS` (4 vedlejší byty bokem pro výdělek mezi patry), `CAMPAIGN_LEVELS`, `UPGRADES`, `buildDailyLevel`.
+- `levels.ts` — `TOWER_LEVEL` (Patro 1 U-chodby `8 × 4,2 m` + dvě `4 × 1,5 m`, 8 pásů), `SIDE_APARTMENT_LEVELS` (4 vedlejší byty bokem včetně kuchyňského PVC), `CAMPAIGN_LEVELS`, `UPGRADES`, `buildDailyLevel`, `resolveAutostartLevel`, `getNextSideLevel`.
 - `worldNav.ts` — čistá logika navigace (union-kolize bez bariér na přechodech do chodbiček, `WALL_PAD = 0.16`): `isPointInRooms`, `moveWithCollision`, `getLevelSpawn`, `clampToNearestRoom`, `getWorkZones`, `distance2D`.
 - `worldNav.test.ts` — unit testy půdorysu, uzavřených stěn schodiště (`x = ±2.5`), průjezdu Kachny do obou chodbiček a BFS dosažitelnosti všech pracovních zón.
 - `pokornyCalls.ts` — 3 reakce na hovor Pokorného (`calm`, `funny`, `firm`), eskalace podle patra a limit `MAX_POKORNY_CALLS_PER_FLOOR = 2` (`canPokornyCallAgain`).
 - `crewStress.ts` — logika pracovních rolí a stupňovaného stresu kolegů Perryho, Jiříka a Juveho (`calm` → `worried` → `stressed` → `panicked`) bez opakování.
-- `crewMishaps.ts` — krátké vtipné události na zakázce (vysypaný vysavač, rozlitý kyblík lepidla, zamotaný kabel, spadlá lišta).
-- `towerFloors.ts` — generátor 16 pater paneláku (`Patro 1`–`16`, finále s Pokorným v 16. patře).
+- `crewMishaps.ts` — rotující události na zakázce (7 typů včetně vysavače, lepidla, kabelu, lišty, nože, penetrace a kafe) s vyřazením již zobrazených událostí.
+- `towerFloors.ts` — generátor 16 shodných pater paneláku (`pvc_grey`, `Patro 1`–`16`, finále s Pokorným v 16. patře).
 - `beerNight.ts` — čistá logika mezihry Pivní noc (rovnováha, odmítání piv, pití vody, výdrž Pipapa).
 - `features.test.ts` — unit testy voleb Pokorného, 16 pater a mezihry Pivní noc.
 - `rules.ts`, `rules.test.ts` — skórování, odpad, odznaky, denní série, výzvy a testy.
@@ -39,23 +39,24 @@ Stručná orientační mapa projektu. Každý zdrojový soubor má pod 420 řád
 - `stepTools.ts` — všech 7 3D nástrojů pro pracovní kroky (`stepToToolKey`, `buildVacuumModel`, `buildPrimerRollerModel`, `buildKnifeModel`, `buildGlueTrowelModel`, `buildSkirtingToolModel` s lepidlem a nožem na lepení soklů, `buildAllStepTools`).
 - `models.ts` — 3D modely postav s pracovním opaskem a nákoleníky (`buildPipapModel`, `buildPepaModel`, `buildPerryModel`, `buildJirikModel`, `buildJuveModel`, `buildPokornyModel`), `animateCharacterWalk` a `animateCharacterWeld`.
 - `crewAnimator.ts` — `CrewAnimator`: aktivní pohyb, měření, nošení a stupňované nervózní chování kolegů podle tlaku Pokorného (až panika Jiříka).
-- `outdoorBuilder.ts` — `buildCaravanWorld` a `buildRaceWorld` (karavan, domek, pes, krystal, závod v kačákách, schody).
-- `towerBuilder.ts` — `buildTowerSketchStructure` a `addApartmentDoor`: sokl diorámatu, zařízené výřezy bytů BYT 1/2, pilastry, kazetové dveře, zvonky, nástěnka, hasičák, svítidla, detaily výtahů a světlo nad schodištěm.
-- `stairwellBuilder.ts` — `buildTowerStairwell`: dvouramenné panelákové schodiště s hloubkovým stínováním stupňů (1. rameno `DOLŮ →` ze dveří `SCHODY` na zapuštěnou `PODESTA ↺`, 2. rameno dál dolů na `← DOLŮ`, opačně nahoru).
-- `sceneBuilder.ts` — `buildSceneWorld`: `MeshPhysicalMaterial` s `clearcoat` pro položené PVC, role skryté po položení (`pvcRolls`), spoje zmizí po svaření, NPC Perry/Jiřík/Juve.
-- `jobController.ts` — `JobWalkController`: pohyb WASD/šipky/joystick/klepnutí na podlahu (`lockMoveKeys` při svařování), kolize, animace chůze, postup pracovních kroků přímo v zónách.
-- `ThreeViewport.tsx` — `ThreeViewport`: WebGLRenderer, světla a stíny (`2048` desktop / `1024` mobil + `corridorGlow`), barevné částice podle kroku, napojení `CrewAnimator`.
+- `outdoorBuilder.ts` — `buildCaravanWorld` a `buildRaceWorld` (karavan, kamenné šlapáky, lucerna, miska pro psa, 52 m chodba s kužely a AI Perrym pro závod v kačákách, 42 schodů se zábradlím).
+- `towerBuilder.ts` — `buildTowerSketchStructure` a `addApartmentDoor`: sokl diorámatu, zařízené výřezy bytů BYT 1/2, obměna dekorů dveří podle patra, rohožky viditelné až při soklování (`doormats`), svítidla a výtahy.
+- `roomDecorBuilder.ts` — `buildNonTowerRoomDecor`: detailní 3D interiéry kuchyně, kanceláře a vedlejších bytů (linka, stůl, okna, radiátory, krabice, rostliny, sokly a dveřní rohožky).
+- `stairwellBuilder.ts` — `buildTowerStairwell`: dvouramenné panelákové schodiště bez z-fightingu a stínového blikání pro všechna patra.
+- `sceneBuilder.ts` — `buildSceneWorld`: `MeshPhysicalMaterial` pro položené PVC, spoje viditelné až po položení a zmizí po svaření (`glue1`..`weld`), rohožky až při soklování (`skirting`), lišty dle rozměru místnosti.
+- `jobController.ts` — `JobWalkController`: pohyb WASD/šipky/joystick/klepnutí na podlahu, `runId` reset při opakováních, postup kroků v zónách.
+- `ThreeViewport.tsx` — `ThreeViewport`: WebGLRenderer (`near = 0.5`, shadow bias `-0.0008`), animace chůze/jízdy v závodech, ovládání viditelnosti rohožek, spojů a rolí.
 
 ## Rozhraní (`src/components/` a `src/`)
 - `src/App.tsx` — hlavní shell hry, stavový automat, napojení 16 pater, hovorů Pokorného, `BeerNightModal` a `FinaleCutscene`.
 - `src/index.css` — poměrový layout, `clamp()` písmo, `env(safe-area-inset-*)`, 48 px dotyková tlačítka.
-- `src/components/LoadingScreen.tsx`, `MainMenu.tsx`, `ModeSelectModal.tsx` — úvodní obrazovky včetně postupu hlavní zakázky (16 pater), karet vedlejších bytů bokem, zamykání pater v záložce „16 pater“ a Pivní noci.
-- `src/components/PlayScreen.tsx` — zjednodušená horní lišta (jen název zakázky a krok), `MishapBanner`, `TouchJoystick`, `JobMinigameDock` nebo `RaceOverlay`.
-- `src/components/MishapBanner.tsx` — panel krátkých úkolů navíc při průšvihu kolegů (zamést, nabrat lepidlo, rozmotat kabel, srovnat lišty).
+- `src/components/LoadingScreen.tsx`, `MainMenu.tsx`, `ModeSelectModal.tsx` — úvodní obrazovky s jediným odkazem `PIPAP : DEV`, pamětí aktivní záložky a srozumitelnými popisy pater i závodů.
+- `src/components/PlayScreen.tsx` — zjednodušená horní lišta, `MishapBanner` s rotací průšvihů, `TouchJoystick`, `JobMinigameDock` nebo `RaceOverlay`.
+- `src/components/MishapBanner.tsx` — panel krátkých úkolů navíc při průšvihu kolegů s pamětí již zobrazených událostí.
 - `src/components/TouchJoystick.tsx` — responzivní virtuální joystick pro ovládání pohybu.
-- `src/components/JobMinigameDock.tsx` — kontextový panel průběhu kroků v 3D zónách, 1klikové vyválcování po lepení obou polovin, sjednocené prořezání+svařování s klávesnicí (`A/D`/šipky/`Space`) a `ref` bez vnořeného `setState`, 3 volby reakce na hovor Pokorného.
+- `src/components/JobMinigameDock.tsx` — kontextový panel průběhu kroků, délky a popisky pásů přizpůsobené místnosti (kuchyně / byt / věžák), svařování i reakce na Pokorného.
 - `src/components/BeerNightModal.tsx` — mezihra Pivní noc s Pokorným (držení rovnováhy, odmítání piv, pití vody).
-- `src/components/StepWidgets.tsx` — widgety pro 2 skupiny pásů (4× hlavní + 4× chodbičky), širší dotykovou/myšovou lištu svařování listerkou a lepení soklů nožem a lepidlem.
-- `src/components/FinaleCutscene.tsx` — konec hry po porážce bosse Pokorného: složka „nePokorný“, potitulková scéna po 15 letech a hláška o náhodné podobnosti.
-- `src/components/ResultModal.tsx` — výsledek, jméno + skóre, sdílení, další patro a přehrání potitulkové scény.
-- `src/components/RaceOverlay.tsx`, `CaravanPanel.tsx`, `SubModals.tsx`, `UpdateBanner.tsx`, `PWAInstallButton.tsx` — ostatní panely a PWA podpora.
+- `src/components/StepWidgets.tsx` — widgety pro řezání pásů, svařování listerkou a lepení soklů.
+- `src/components/FinaleCutscene.tsx` — konec hry po porážce bosse Pokorného: složka „nePokorný“, potitulková scéna po 15 letech.
+- `src/components/ResultModal.tsx` — výsledek, jméno + skóre, sdílení, plynulé pokračování na další patro/zakázku, Výběr zakázek a jediné tlačítko Menu.
+- `src/components/RaceOverlay.tsx`, `CaravanPanel.tsx`, `SubModals.tsx`, `UpdateBanner.tsx`, `PWAInstallButton.tsx` — závody v kačákách (odraz + vyhýbání kuželům proti AI/2P), výběh po schodech, karavan a pauza.

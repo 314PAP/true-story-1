@@ -7,11 +7,13 @@ import { createTexturePack, type TexturePack } from './textures';
 import { buildSceneWorld, type BuiltWorld } from './sceneBuilder';
 import { JobWalkController, type MoveInput } from './jobController';
 import { CrewAnimator } from './crewAnimator';
+import { animateCharacterWalk } from './models';
 import type { GameMode, JobHudState, LevelDef, SaveData, Settings, StepId } from '../game/types';
 
 export interface ThreeViewportProps {
   sceneMode: GameMode | 'caravan' | 'menu';
   level: LevelDef;
+  runId?: number;
   activeStep: StepId;
   stepProgress: number;
   paused: boolean;
@@ -66,7 +68,7 @@ export function ThreeViewport(props: ThreeViewportProps) {
 
   useEffect(() => {
     rebuildRef.current?.();
-  }, [props.sceneMode, props.level.id]);
+  }, [props.sceneMode, props.level.id, props.runId]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -97,7 +99,7 @@ export function ThreeViewport(props: ThreeViewportProps) {
     scene.environment = envTex;
     pmrem.dispose();
 
-    const camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 100);
+    const camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.5, 85);
     camera.position.set(0, 5.8, 10.6);
 
     scene.add(new THREE.HemisphereLight(0xdcecff, 0x6b5b49, 1.05));
@@ -110,7 +112,7 @@ export function ThreeViewport(props: ThreeViewportProps) {
       keyLight.shadow.mapSize.set(mapSize, mapSize);
       keyLight.shadow.camera.left = -12; keyLight.shadow.camera.right = 12;
       keyLight.shadow.camera.top = 12; keyLight.shadow.camera.bottom = -12;
-      keyLight.shadow.bias = -0.0004; keyLight.shadow.normalBias = 0.02; keyLight.shadow.radius = 2.6;
+      keyLight.shadow.bias = -0.0008; keyLight.shadow.normalBias = 0.04; keyLight.shadow.radius = 2.6;
     }
     scene.add(keyLight);
     const rimLight = new THREE.DirectionalLight(0x7ac8f0, 0.88);
@@ -166,7 +168,7 @@ export function ThreeViewport(props: ThreeViewportProps) {
       scene.add(activeWorld.root);
       crewAnim.reset(p.level);
       if (p.sceneMode === 'job' || p.sceneMode === 'daily') {
-        walkCtrl.resetForLevel(p.level, activeWorld, p.activeStep);
+        walkCtrl.resetForLevel(p.level, activeWorld, p.activeStep, p.runId ?? 0);
       }
     };
     rebuildRef.current = rebuildWorld;
@@ -269,13 +271,25 @@ export function ThreeViewport(props: ThreeViewportProps) {
             w.pipap.position.x = THREE.MathUtils.lerp(w.pipap.position.x, rs.p1x, k * 2);
             w.pipap.position.z = THREE.MathUtils.lerp(w.pipap.position.z, rs.p1z, k * 2);
             w.pipap.position.y = p.sceneMode === 'stairs' ? Math.max(0, -rs.p1z * 0.188) : 0;
+            if (p.sceneMode === 'stairs') {
+              animateCharacterWalk(w.pipap, -rs.p1z * 2.8, rs.active ? 1 : 0);
+            } else {
+              animateCharacterWalk(w.pipap, elapsed * 5, rs.active ? 0.2 : 0);
+              const { hipsPivot, upperBodyPivot } = w.pipap.userData as { hipsPivot?: THREE.Group; upperBodyPivot?: THREE.Group };
+              if (hipsPivot) hipsPivot.position.y = 0.48 + Math.sin(elapsed * 8) * 0.015;
+              if (upperBodyPivot) upperBodyPivot.rotation.x = -0.52;
+            }
             if (w.pipap2) {
               w.pipap2.position.x = THREE.MathUtils.lerp(w.pipap2.position.x, rs.p2x, k * 2);
               w.pipap2.position.z = THREE.MathUtils.lerp(w.pipap2.position.z, rs.p2z, k * 2);
+              animateCharacterWalk(w.pipap2, elapsed * 5, rs.active ? 0.2 : 0);
+              const { hipsPivot: hp2, upperBodyPivot: ub2 } = w.pipap2.userData as { hipsPivot?: THREE.Group; upperBodyPivot?: THREE.Group };
+              if (hp2) hp2.position.y = 0.48 + Math.cos(elapsed * 8) * 0.015;
+              if (ub2) ub2.rotation.x = -0.52;
             }
           }
-          _camGoal.set(0, w.pipap.position.y + 3.8, w.pipap.position.z + 6.4);
-          _target.set(0, w.pipap.position.y + 0.8, w.pipap.position.z - 5.5);
+          _camGoal.set(0, w.pipap.position.y + 3.6, w.pipap.position.z + 6.1);
+          _target.set(0, w.pipap.position.y + 0.85, w.pipap.position.z - 6.0);
         } else if (p.sceneMode === 'menu') {
           const isPortrait = camera.aspect < 1;
           _camGoal.set(
@@ -293,6 +307,7 @@ export function ThreeViewport(props: ThreeViewportProps) {
           const showSeams = sIdx >= 4 && sIdx < 7;
           w.floorOverlays.forEach((m) => (m.visible = showFloor));
           w.pvcRolls.forEach((r) => (r.visible = !showFloor));
+          w.doormats.forEach((m) => (m.visible = sIdx >= 7));
           w.seamMeshes.forEach((m) => {
             m.visible = showSeams;
             if (showSeams && sIdx === 6) {
@@ -325,6 +340,7 @@ export function ThreeViewport(props: ThreeViewportProps) {
             world: w,
             level: p.level,
             step: p.activeStep,
+            runId: p.runId ?? 0,
             dt,
             elapsed,
             joystick: p.moveInputRef.current,

@@ -90,23 +90,21 @@ function buildDogLegFlight(root: THREE.Group, track: TrackFn, o: FlightOptions):
     stepTreadMat.color.setRGB(0.87 * depthShade, 0.85 * depthShade, 0.81 * depthShade);
     track(stepTreadMat);
 
-    // Solid concrete riser block down to pit floor (no floating gaps)
-    const riserH = Math.max(0.06, yTop - treadH - o.pitY);
-    const riser = new THREE.Mesh(track(new THREE.BoxGeometry(stepW + 0.008, riserH, o.width)), o.riserMat);
+    // Solid concrete riser block down to pit floor (no overlapping faces with adjacent risers)
+    const riserH = Math.max(0.06, yTop - treadH - 0.002 - o.pitY);
+    const riser = new THREE.Mesh(track(new THREE.BoxGeometry(stepW - 0.006, riserH, o.width - 0.02)), o.riserMat);
     riser.position.set(xCenter, o.pitY + riserH / 2, o.zCenter);
     riser.receiveShadow = true;
     root.add(riser);
 
-    // Slightly overhanging speckled terrazzo tread slab
-    const tread = new THREE.Mesh(track(new THREE.BoxGeometry(stepW + 0.025, treadH, o.width + 0.02)), stepTreadMat);
-    tread.position.set(xCenter + nosingDir * 0.008, yTop - treadH / 2, o.zCenter);
-    tread.castShadow = true;
-    tread.receiveShadow = true;
+    // Non-overlapping terrazzo tread slab (castShadow=false avoids shadow-acne flickering while moving)
+    const tread = new THREE.Mesh(track(new THREE.BoxGeometry(stepW - 0.004, treadH, o.width)), stepTreadMat);
+    tread.position.set(xCenter, yTop - treadH / 2, o.zCenter);
     root.add(tread);
 
-    // Dark charcoal anti-slip front nosing strip on leading edge of each step
-    const nosing = new THREE.Mesh(track(new THREE.BoxGeometry(0.036, nosingH, o.width + 0.024)), o.nosingMat);
-    nosing.position.set(xCenter + nosingDir * (stepW / 2 + 0.002), yTop - nosingH / 2 + 0.002, o.zCenter);
+    // Anti-slip front nosing placed flush in front of tread without intersecting
+    const nosing = new THREE.Mesh(track(new THREE.BoxGeometry(0.022, nosingH, o.width + 0.004)), o.nosingMat);
+    nosing.position.set(xCenter + nosingDir * (stepW / 2 + 0.009), yTop - nosingH / 2 - 0.002, o.zCenter);
     root.add(nosing);
   }
 
@@ -258,14 +256,14 @@ export function buildTowerStairwell(
   stairDoorGroup.add(sdPlaque);
   root.add(stairDoorGroup);
 
-  // Low south architectural curb closing the stairwell cutaway cleanly flush with right/left walls
-  const southCurb = new THREE.Mesh(track(new THREE.BoxGeometry(5.22, 0.08 - pitY, 0.14)), capMat);
+  // Low south architectural curb closing the stairwell cutaway cleanly without overlapping side wings
+  const southCurb = new THREE.Mesh(track(new THREE.BoxGeometry(5.12, 0.08 - pitY, 0.14)), capMat);
   southCurb.position.set(0, (0.08 + pitY) / 2, 6.14);
   root.add(southCurb);
 
-  // Small end curbs closing the south ends of left_wing and right_wing visually
-  [-3.28, 3.28].forEach((wx) => {
-    const wingCurb = new THREE.Mesh(track(new THREE.BoxGeometry(1.64, 0.16, 0.14)), capMat);
+  // Small end curbs closing the south ends of left_wing and right_wing cleanly outside southCurb
+  [-3.33, 3.33].forEach((wx) => {
+    const wingCurb = new THREE.Mesh(track(new THREE.BoxGeometry(1.48, 0.16, 0.14)), capMat);
     wingCurb.position.set(wx, 0.08, 6.14);
     root.add(wingCurb);
   });
@@ -276,61 +274,58 @@ export function buildTowerStairwell(
       new THREE.MeshBasicMaterial({
         map: tex,
         polygonOffset: true,
-        polygonOffsetFactor: -3,
-        polygonOffsetUnits: -3,
+        polygonOffsetFactor: -4,
+        polygonOffsetUnits: -4,
         depthWrite: false,
       })
     );
 
-  // Solid sunken terrazzo PODESTA landing (right side: x = +0.68..+2.42, top y = -0.58, darker cool tone)
+  // Solid sunken terrazzo PODESTA landing (right side: x = +0.72..+2.38, top y = -0.58)
   const podMat = track(new THREE.MeshStandardMaterial({ map: terrazzoTex, roughness: 0.65, metalness: 0.05, color: 0xaab1b6 }));
-  const podBaseH = Math.max(0.08, podestaY - slabH - pitY);
-  const podBlock = new THREE.Mesh(track(new THREE.BoxGeometry(1.74, podBaseH, 2.5)), riserMat);
-  podBlock.position.set(1.56, pitY + podBaseH / 2, 4.82);
+  const podBaseH = Math.max(0.08, podestaY - slabH - 0.002 - pitY);
+  const podBlock = new THREE.Mesh(track(new THREE.BoxGeometry(1.66, podBaseH, 2.38)), riserMat);
+  podBlock.position.set(1.55, pitY + podBaseH / 2, 4.82);
   podBlock.receiveShadow = true;
   root.add(podBlock);
-  const podTop = new THREE.Mesh(track(new THREE.BoxGeometry(1.76, slabH, 2.52)), podMat);
-  podTop.position.set(1.56, podestaY - slabH / 2, 4.82);
-  podTop.receiveShadow = true;
+  const podTop = new THREE.Mesh(track(new THREE.BoxGeometry(1.68, slabH, 2.4)), podMat);
+  podTop.position.set(1.55, podestaY - slabH / 2, 4.82);
   root.add(podTop);
-  const podTrim = new THREE.Mesh(track(new THREE.BoxGeometry(0.048, 0.024, 2.52)), nosingMat);
-  podTrim.position.set(0.675, podestaY + 0.012, 4.82);
+  const podTrim = new THREE.Mesh(track(new THREE.BoxGeometry(0.035, 0.022, 2.4)), nosingMat);
+  podTrim.position.set(0.695, podestaY - 0.012, 4.82);
   root.add(podTrim);
   const podTex = track(makePlaqueTexture('PODESTA ↺', '#2cb5a0', '#18242e', '#bff7ee', 210));
-  const podLbl = new THREE.Mesh(track(new THREE.PlaneGeometry(1.48, 0.38)), makePlaqueMat(podTex));
+  const podLbl = new THREE.Mesh(track(new THREE.PlaneGeometry(1.42, 0.36)), makePlaqueMat(podTex));
   podLbl.rotation.x = -Math.PI / 2;
-  podLbl.position.set(1.56, podestaY + 0.02, 4.82);
+  podLbl.position.set(1.55, podestaY + 0.025, 4.82);
   root.add(podLbl);
 
   // Inner door landing just inside SCHODY door (top y = 0.0, brightest level)
-  const doorBaseH = Math.max(0.08, 0.0 - slabH - pitY);
-  const doorLand = new THREE.Mesh(track(new THREE.BoxGeometry(0.6, doorBaseH, 1.15)), riserMat);
+  const doorBaseH = Math.max(0.08, 0.0 - slabH - 0.002 - pitY);
+  const doorLand = new THREE.Mesh(track(new THREE.BoxGeometry(0.56, doorBaseH, 1.1)), riserMat);
   doorLand.position.set(-2.11, pitY + doorBaseH / 2, 5.47);
   root.add(doorLand);
-  const doorLandTop = new THREE.Mesh(track(new THREE.BoxGeometry(0.62, slabH, 1.17)), treadMat);
+  const doorLandTop = new THREE.Mesh(track(new THREE.BoxGeometry(0.58, slabH, 1.12)), treadMat);
   doorLandTop.position.set(-2.11, -slabH / 2, 5.47);
-  doorLandTop.receiveShadow = true;
   root.add(doorLandTop);
   const downTex = track(makePlaqueTexture('DOLŮ →', '#f5a623', '#292217', '#ffd98a', 150));
-  const downLbl = new THREE.Mesh(track(new THREE.PlaneGeometry(0.56, 0.24)), makePlaqueMat(downTex));
+  const downLbl = new THREE.Mesh(track(new THREE.PlaneGeometry(0.54, 0.23)), makePlaqueMat(downTex));
   downLbl.rotation.x = -Math.PI / 2;
-  downLbl.position.set(-2.11, 0.02, 5.47);
+  downLbl.position.set(-2.11, 0.025, 5.47);
   root.add(downLbl);
 
   // Deep lower landing at bottom of 2nd flight (top y = -1.16, darkest level — continues down below, ↑ back up)
   const lowMat = track(new THREE.MeshStandardMaterial({ map: terrazzoTex, roughness: 0.72, metalness: 0.04, color: 0x70777f }));
-  const lowBaseH = Math.max(0.06, lowerY - slabH - pitY);
-  const lowLand = new THREE.Mesh(track(new THREE.BoxGeometry(0.6, lowBaseH, 1.15)), riserMat);
+  const lowBaseH = Math.max(0.06, lowerY - slabH - 0.002 - pitY);
+  const lowLand = new THREE.Mesh(track(new THREE.BoxGeometry(0.56, lowBaseH, 1.1)), riserMat);
   lowLand.position.set(-2.11, pitY + lowBaseH / 2, 4.14);
   root.add(lowLand);
-  const lowLandTop = new THREE.Mesh(track(new THREE.BoxGeometry(0.62, slabH, 1.17)), lowMat);
+  const lowLandTop = new THREE.Mesh(track(new THREE.BoxGeometry(0.58, slabH, 1.12)), lowMat);
   lowLandTop.position.set(-2.11, lowerY - slabH / 2, 4.14);
-  lowLandTop.receiveShadow = true;
   root.add(lowLandTop);
   const lowTex = track(makePlaqueTexture('← DOLŮ', '#f5a623', '#1f1b15', '#ffd27a', 165));
-  const lowLbl = new THREE.Mesh(track(new THREE.PlaneGeometry(0.58, 0.24)), makePlaqueMat(lowTex));
+  const lowLbl = new THREE.Mesh(track(new THREE.PlaneGeometry(0.54, 0.23)), makePlaqueMat(lowTex));
   lowLbl.rotation.x = -Math.PI / 2;
-  lowLbl.position.set(-2.11, lowerY + 0.02, 4.14);
+  lowLbl.position.set(-2.11, lowerY + 0.025, 4.14);
   root.add(lowLbl);
 
   // Low cutaway central divider wall separating the two flights + steel end newel post

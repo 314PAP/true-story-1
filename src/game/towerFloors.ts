@@ -11,8 +11,7 @@ export const TOWER_FLOOR_COUNT = 16;
 export function buildTowerFloorLevel(floorInput: number): LevelDef {
   const floor = Math.max(1, Math.min(TOWER_FLOOR_COUNT, Math.round(floorInput)));
   const isBoss = floor === TOWER_FLOOR_COUNT;
-  const material: FloorMaterial =
-    floor >= 12 ? 'pvc_slate' : floor >= 7 ? 'pvc_warm' : 'pvc_grey';
+  const material: FloorMaterial = 'pvc_grey';
   const difficulty: LevelDef['difficulty'] =
     floor >= 11 ? 'hard' : floor >= 5 ? 'normal' : 'easy';
   const callIntervalSec = Number(Math.max(6.5, 21 - (floor - 1) * 0.92).toFixed(1));

@@ -212,3 +212,18 @@ export function buildDailyLevel(dateKey = getTodayKey()): LevelDef {
     targetAreaM2: Number((width * depth + 1.5 * wingLen).toFixed(1)),
   };
 }
+
+export function resolveAutostartLevel(param: string | null): LevelDef {
+  if (param === 'boss') return CAMPAIGN_LEVELS[3];
+  if (param === 'grandma') return CAMPAIGN_LEVELS[0];
+  if (param === 'couple') return CAMPAIGN_LEVELS[1];
+  if (param === 'attic') return SIDE_APARTMENT_LEVELS[2];
+  if (param === 'office') return SIDE_APARTMENT_LEVELS[3];
+  return TOWER_LEVEL;
+}
+
+export function getNextSideLevel(levelId: string): LevelDef | null {
+  const idx = SIDE_APARTMENT_LEVELS.findIndex((l) => l.id === levelId);
+  if (idx < 0 || idx + 1 >= SIDE_APARTMENT_LEVELS.length) return null;
+  return SIDE_APARTMENT_LEVELS[idx + 1];
+}

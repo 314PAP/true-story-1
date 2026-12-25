@@ -99,6 +99,10 @@ export function getWorkZones(level: LevelDef, step: StepId): WorkZone[] {
         { id: `${step}_wl`, x: -3.25, z: 3.6, radius: 0.9, labelKey: step },
         { id: `${step}_wr`, x: 3.25, z: 3.6, radius: 0.9, labelKey: step }
       );
+    } else if (level.rooms.length > 1) {
+      const r2 = level.rooms[1];
+      const p2 = clampToNearestRoom(r2.x + r2.w / 2, r2.z + r2.d / 2, level.rooms);
+      zones.push({ id: `${step}_w2`, x: p2.x, z: p2.z, radius: 0.95, labelKey: step });
     }
     return zones;
   }

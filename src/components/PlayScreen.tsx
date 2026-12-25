@@ -13,6 +13,7 @@ interface PlayScreenProps {
   lang: Lang;
   mode: GameMode;
   level: LevelDef;
+  runId: number;
   step: StepId;
   stepIdx: number;
   save: SaveData;
@@ -50,6 +51,7 @@ interface PlayScreenProps {
     p2Time: number;
   }) => void;
   onRestart: () => void;
+  onSelectModes: () => void;
   onMenu: () => void;
 }
 
@@ -90,6 +92,7 @@ export function PlayScreen(props: PlayScreenProps) {
         <MishapBanner
           lang={lang}
           step={props.step}
+          resetKey={`${level.id}-${props.runId}`}
           paused={paused}
           blockedByCall={props.pokornyAlert}
           onResolved={props.onMishapResolved}
@@ -132,6 +135,7 @@ export function PlayScreen(props: PlayScreenProps) {
           lang={lang}
           onResume={props.onTogglePause}
           onRestart={props.onRestart}
+          onSelectModes={props.onSelectModes}
           onMenu={props.onMenu}
         />
       )}

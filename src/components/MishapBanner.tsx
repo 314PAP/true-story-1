@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Brush, Droplets, Wrench } from 'lucide-react';
 import { pickMishapForStep, type CrewMishap } from '../game/crewMishaps';
 import { soundEngine } from '../game/audio';
@@ -7,21 +7,32 @@ import type { Lang, StepId } from '../game/types';
 interface MishapBannerProps {
   lang: Lang;
   step: StepId;
+  resetKey: string;
   paused: boolean;
   blockedByCall: boolean;
   onResolved: (quote: string, bonusCoins: number) => void;
 }
 
-export function MishapBanner({ lang, step, paused, blockedByCall, onResolved }: MishapBannerProps) {
+export function MishapBanner({ lang, step, resetKey, paused, blockedByCall, onResolved }: MishapBannerProps) {
   const [mishap, setMishap] = useState<CrewMishap | null>(null);
   const [taps, setTaps] = useState(0);
   const [doneCount, setDoneCount] = useState(0);
+  const seenIdsRef = useRef<CrewMishap['id'][]>([]);
 
   useEffect(() => {
-    if (paused || blockedByCall || mishap || doneCount >= 2) return;
-    const delayMs = doneCount === 0 ? 11000 : 22000;
+    seenIdsRef.current = [];
+    setMishap(null);
+    setTaps(0);
+    setDoneCount(0);
+  }, [resetKey]);
+
+  useEffect(() => {
+    if (paused || blockedByCall || mishap || doneCount >= 3) return;
+    const delayMs = doneCount === 0 ? 11000 : 20000;
     const timer = window.setTimeout(() => {
-      setMishap(pickMishapForStep(step));
+      const picked = pickMishapForStep(step, undefined, seenIdsRef.current);
+      seenIdsRef.current = [...seenIdsRef.current.slice(-5), picked.id];
+      setMishap(picked);
       setTaps(0);
       soundEngine.playClick();
     }, delayMs);
@@ -30,7 +41,12 @@ export function MishapBanner({ lang, step, paused, blockedByCall, onResolved }: 
 
   if (!mishap || blockedByCall) return null;
 
-  const Icon = mishap.id === 'spilled_glue' ? Droplets : mishap.id === 'tangled_cable' ? Wrench : Brush;
+  const Icon =
+    mishap.id === 'spilled_glue' || mishap.id === 'primer_puddle'
+      ? Droplets
+      : mishap.id === 'tangled_cable' || mishap.id === 'blunt_blade'
+        ? Wrench
+        : Brush;
 
   const handleTap = () => {
     soundEngine.playClick();

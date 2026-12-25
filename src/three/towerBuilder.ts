@@ -31,7 +31,7 @@ export function addApartmentDoor(
   rotY: number,
   label: string,
   doorColor = 0x7c5335
-): void {
+): THREE.Mesh {
   const g = new THREE.Group();
   g.position.set(x, 0, z);
   g.rotation.y = rotY;
@@ -82,12 +82,13 @@ export function addApartmentDoor(
   bellBtn.position.set(0.68, 1.28, 0.055);
   g.add(bellBtn);
 
-  // Textured welcome doormat slightly raised above floor
+  // Textured welcome doormat (hidden until skirting step)
   const matMesh = new THREE.Mesh(
     track(new THREE.BoxGeometry(0.86, 0.022, 0.44)),
     track(new THREE.MeshStandardMaterial({ color: 0x4b3f33, roughness: 0.96 }))
   );
-  matMesh.position.set(0, 0.03, 0.36);
+  matMesh.position.set(0, 0.032, 0.36);
+  matMesh.visible = false;
   g.add(matMesh);
 
   const plaqueTex = track(makePlaqueTexture(label, '#f5a623', '#1c252f', '#ffffff', 220));
@@ -99,6 +100,7 @@ export function addApartmentDoor(
   g.add(plaque);
 
   root.add(g);
+  return matMesh;
 }
 
 /**
@@ -116,8 +118,12 @@ export function buildTowerSketchStructure(
   pack: TexturePack,
   wallMat: THREE.MeshStandardMaterial,
   _concMat: THREE.MeshStandardMaterial,
-  track: <T extends { dispose: () => void }>(d: T) => T
-): void {
+  track: <T extends { dispose: () => void }>(d: T) => T,
+  towerFloor = 1
+): THREE.Mesh[] {
+  const doormats: THREE.Mesh[] = [];
+  const doorPalette = [0x7e5536, 0x6f4a31, 0x5c4635, 0x8a6140, 0x4f3d32, 0x735643];
+  const pickDoor = (slot: number) => doorPalette[(slot + (towerFloor - 1) * ((slot % 2) + 1)) % doorPalette.length];
   const elevMat = track(new THREE.MeshStandardMaterial({ map: pack.elevatorMetal, roughness: 0.3, metalness: 0.78, color: 0xffffff }));
   const frameMat = track(new THREE.MeshStandardMaterial({ color: 0x2a3138, roughness: 0.4, metalness: 0.65 }));
   const capMat = track(new THREE.MeshStandardMaterial({ color: 0x35404b, roughness: 0.5, metalness: 0.3 }));
@@ -188,9 +194,9 @@ export function buildTowerSketchStructure(
     root.add(sign);
   });
 
-  // Top apartment doors matching sketch positions (left centered-left, right slightly toward right)
-  addApartmentDoor(root, track, -2.25, -2.1, 0, 'BYT 1', 0x7e5536);
-  addApartmentDoor(root, track, 2.15, -2.1, 0, 'BYT 2', 0x6f4a31);
+  // Top apartment doors matching sketch positions (occasional door finish variation across floors)
+  doormats.push(addApartmentDoor(root, track, -2.25, -2.1, 0, 'BYT 1', pickDoor(0)));
+  doormats.push(addApartmentDoor(root, track, 2.15, -2.1, 0, 'BYT 2', pickDoor(1)));
 
   // --- OUTER SIDE WALLS (x = -4.0 and x = +4.0, cutaway height 2.15m) with trims & side apartment doors ---
   [-4.1, 4.1].forEach((wx) => {
@@ -203,10 +209,10 @@ export function buildTowerSketchStructure(
     sideTrim.position.set(wx, 2.18, 2.05);
     root.add(sideTrim);
   });
-  addApartmentDoor(root, track, -4.0, -0.35, Math.PI / 2, 'BYT 3', 0x684c38);
-  addApartmentDoor(root, track, 4.0, -0.35, -Math.PI / 2, 'BYT 4', 0x684c38);
-  addApartmentDoor(root, track, -4.0, 4.15, Math.PI / 2, 'BYT 5', 0x5c4635);
-  addApartmentDoor(root, track, 4.0, 4.15, -Math.PI / 2, 'BYT 6', 0x5c4635);
+  doormats.push(addApartmentDoor(root, track, -4.0, -0.35, Math.PI / 2, 'BYT 3', pickDoor(2)));
+  doormats.push(addApartmentDoor(root, track, 4.0, -0.35, -Math.PI / 2, 'BYT 4', pickDoor(3)));
+  doormats.push(addApartmentDoor(root, track, -4.0, 4.15, Math.PI / 2, 'BYT 5', pickDoor(4)));
+  doormats.push(addApartmentDoor(root, track, 4.0, 4.15, -Math.PI / 2, 'BYT 6', pickDoor(5)));
 
   // Corridor props: cork notice board on top wall & red fire extinguisher near lift core
   const boardFrame = new THREE.Mesh(track(new THREE.BoxGeometry(1.16, 0.72, 0.06)), frameMat);
@@ -276,11 +282,11 @@ export function buildTowerSketchStructure(
     const indLed = new THREE.Mesh(track(new THREE.BoxGeometry(0.28, 0.045, 0.02)), track(new THREE.MeshBasicMaterial({ color: 0xf5a623 })));
     indLed.position.set(ex, 1.02, 1.97);
     root.add(indLed);
-    const door = new THREE.Mesh(track(new THREE.BoxGeometry(1.32, 0.88, 0.06)), elevMat);
-    door.position.set(ex, 0.44, 2.04);
+    const door = new THREE.Mesh(track(new THREE.BoxGeometry(1.32, 0.88, 0.05)), elevMat);
+    door.position.set(ex, 0.44, 2.045);
     root.add(door);
-    const doorGap = new THREE.Mesh(track(new THREE.BoxGeometry(0.022, 0.86, 0.015)), frameMat);
-    doorGap.position.set(ex, 0.44, 2.005);
+    const doorGap = new THREE.Mesh(track(new THREE.BoxGeometry(0.022, 0.86, 0.008)), frameMat);
+    doorGap.position.set(ex, 0.44, 2.008);
     root.add(doorGap);
     const sill = new THREE.Mesh(
       track(new THREE.BoxGeometry(1.48, 0.04, 0.28)),
@@ -307,4 +313,5 @@ export function buildTowerSketchStructure(
   const stairLight = new THREE.PointLight(0xffe1a8, 0.95, 6.8, 1.5);
   stairLight.position.set(0.35, 2.1, 4.9);
   root.add(stairLight);
+  return doormats;
 }

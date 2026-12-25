@@ -13,7 +13,7 @@ import {
 import { useState } from 'react';
 import { t } from '../game/i18n';
 import { triggerManualUpdateCheck } from './UpdateBanner';
-import { APP_VERSION, FB_PAGE_URL, MORE_GAMES_URL, type ChallengeInfo, type Lang, type SaveData } from '../game/types';
+import { APP_VERSION, FB_PAGE_URL, type ChallengeInfo, type Lang, type SaveData } from '../game/types';
 import { getTodayKey } from '../game/levels';
 
 interface MainMenuProps {
@@ -116,7 +116,7 @@ export function MainMenu({
             type="button"
             data-start="true"
             onClick={onPlay}
-            className="touch-btn col-span-2 sm:col-span-1 flex-col items-start justify-center rounded-2xl border-2 border-[#f5a623] bg-[#f5a623] p-[clamp(12px,2.2vmin,18px)] text-left text-[#11161c] shadow-xl hover:bg-[#ffba47]"
+            className="touch-btn col-span-2 sm:col-span-2 flex-col items-start justify-center rounded-2xl border-2 border-[#f5a623] bg-[#f5a623] p-[clamp(12px,2.2vmin,18px)] text-left text-[#11161c] shadow-xl hover:bg-[#ffba47]"
           >
             <div className="flex items-center gap-2">
               <Play className="w-6 h-6 fill-current" />
@@ -175,21 +175,9 @@ export function MainMenu({
             <span className="small-ui text-[#b7c2ce]">{t(lang, 'menuSettingsDesc')}</span>
           </button>
 
-          <a
-            href={MORE_GAMES_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="touch-btn col-span-2 sm:col-span-1 flex-col items-start justify-center rounded-2xl border border-white/18 bg-[#1b242e]/92 p-[clamp(10px,2vmin,18px)] text-left text-[#f4f6f8] hover:border-[#2cb5a0]"
-          >
-            <div className="flex items-center gap-2">
-              <Compass className="w-6 h-6 text-[#2cb5a0]" />
-              <span className="body-ui font-bold">{t(lang, 'menuMoreGames')}</span>
-            </div>
-            <span className="small-ui text-[#b7c2ce]">{t(lang, 'menuMoreGamesDesc')}</span>
-          </a>
         </div>
 
-        {/* Bottom signature bar: PIPAP : DEV, More free games, Version, Controls hint */}
+        {/* Bottom signature bar: single PIPAP : DEV link, version, controls hint */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-2">
           <div className="flex flex-wrap items-center gap-2">
             <a
@@ -200,14 +188,6 @@ export function MainMenu({
             >
               <span>{t(lang, 'linkPipapDev')}</span>
               <ExternalLink className="w-4 h-4" />
-            </a>
-            <a
-              href={MORE_GAMES_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="touch-btn rounded-xl border border-white/25 bg-[#1b242e]/95 px-3 py-2 font-semibold text-[#f4f6f8] small-ui whitespace-nowrap hover:border-[#2cb5a0]"
-            >
-              <span>{t(lang, 'linkMoreGamesFree')}</span>
             </a>
           </div>
           <div className="flex flex-wrap items-center gap-2 small-ui text-[#b7c2ce]">

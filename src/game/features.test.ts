@@ -6,7 +6,7 @@ import { calculateBeerNightScore, createBeerNightState, drinkWater, refuseBeer, 
 import { computeCrewPressure, getCrewStressLevel, pickCrewStressQuote } from './crewStress';
 import { CREW_MISHAPS, pickMishapForStep } from './crewMishaps';
 import { getStorySummary, pickStepQuote } from './story';
-import { SIDE_APARTMENT_LEVELS, TOWER_LEVEL } from './levels';
+import { SIDE_APARTMENT_LEVELS, TOWER_LEVEL, getNextSideLevel, resolveAutostartLevel } from './levels';
 import { DEFAULT_SAVE } from './storage';
 
 test('Pokorny call offers 3 distinct choices with different consequences', () => {
@@ -26,10 +26,13 @@ test('Pokorny call offers 3 distinct choices with different consequences', () =>
   assert.equal(canPokornyCallAgain(2), false);
 });
 
-test('tower has 16 escalating floors ending with Pokorny boss finale', () => {
+test('tower has 16 uniform-PVC escalating floors ending with Pokorny boss finale', () => {
   const floors = getAllTowerFloors();
   assert.equal(floors.length, TOWER_FLOOR_COUNT);
   assert.equal(floors.length, 16);
+  for (const fl of floors) {
+    assert.equal(fl.material, 'pvc_grey');
+  }
   const f1 = buildTowerFloorLevel(1);
   const f16 = buildTowerFloorLevel(16);
   assert.equal(f1.isBoss, false);
@@ -38,15 +41,14 @@ test('tower has 16 escalating floors ending with Pokorny boss finale', () => {
   assert.ok(f16.rewardCoins > f1.rewardCoins);
 });
 
-test('tower starts sequentially at floor 1 with side apartment jobs available', () => {
+test('tower starts sequentially at floor 1 with side apartment jobs chaining cleanly', () => {
   assert.equal(TOWER_LEVEL.towerFloor, 1);
   assert.equal(DEFAULT_SAVE.towerProgressFloor, 1);
   assert.equal(DEFAULT_SAVE.towerCompleted, false);
   assert.ok(SIDE_APARTMENT_LEVELS.length >= 4);
-  const sideIds = SIDE_APARTMENT_LEVELS.map((l) => l.id);
-  assert.ok(sideIds.includes('grandma_kitchen'));
-  assert.ok(sideIds.includes('attic_flat'));
-  assert.ok(sideIds.includes('manager_office'));
+  assert.equal(resolveAutostartLevel('grandma').id, 'grandma_kitchen');
+  assert.equal(getNextSideLevel('grandma_kitchen')?.id, 'couple_loft');
+  assert.equal(getNextSideLevel('manager_office'), null);
 });
 
 test('Beer Night keeps Pipap standing, lets player refuse rounds and win cleanly', () => {
@@ -77,10 +79,13 @@ test('Crew stress escalates with tower floor and Pokorny calls', () => {
   assert.ok(panicCs.includes('nezaplatí') || panicCs.includes('zadarmo') || panicCs.includes('nepokorný'));
 });
 
-test('Crew mishaps cover vacuum/glue/cable/skirting and job quotes omit Pepa', () => {
-  assert.ok(CREW_MISHAPS.length >= 4);
-  assert.equal(pickMishapForStep('vacuum', 0).id, 'spilled_vacuum');
-  assert.equal(pickMishapForStep('glue1', 0).id, 'spilled_glue');
+test('Crew mishaps rotate across types without repeating and quotes omit Pepa', () => {
+  assert.ok(CREW_MISHAPS.length >= 7);
+  const first = pickMishapForStep('vacuum', 0);
+  const second = pickMishapForStep('vacuum', 0, [first.id]);
+  const third = pickMishapForStep('glue1', 0, [first.id, second.id]);
+  assert.notEqual(second.id, first.id);
+  assert.ok(!new Set([first.id, second.id]).has(third.id));
   assert.ok(!getStorySummary('cs').toLowerCase().includes('pepa'));
   for (let s = 0; s < 4; s++) {
     assert.ok(!pickStepQuote('layout', 'cs', s).toLowerCase().includes('pepa'));

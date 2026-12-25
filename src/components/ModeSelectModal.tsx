@@ -5,9 +5,13 @@ import { buildTowerFloorLevel, getAllTowerFloors, TOWER_FLOOR_COUNT } from '../g
 import { t, type DictKey } from '../game/i18n';
 import type { GameMode, Lang, LevelDef, SaveData } from '../game/types';
 
+export type ModeSelectTab = 'campaign' | 'floors' | 'special';
+
 interface ModeSelectModalProps {
   lang: Lang;
   save: SaveData;
+  tab?: ModeSelectTab;
+  onChangeTab?: (tab: ModeSelectTab) => void;
   onBack: () => void;
   onStartJob: (level: LevelDef, mode: GameMode) => void;
   onStartRace: (mode: 'kacaky' | 'kacaky2p' | 'stairs') => void;
@@ -18,13 +22,20 @@ interface ModeSelectModalProps {
 export function ModeSelectModal({
   lang,
   save,
+  tab: controlledTab,
+  onChangeTab,
   onBack,
   onStartJob,
   onStartRace,
   onStartBeerNight,
   onClaimDaily,
 }: ModeSelectModalProps) {
-  const [tab, setTab] = useState<'campaign' | 'floors' | 'special'>('campaign');
+  const [localTab, setLocalTab] = useState<ModeSelectTab>('campaign');
+  const tab = controlledTab ?? localTab;
+  const setTab = (next: ModeSelectTab) => {
+    setLocalTab(next);
+    onChangeTab?.(next);
+  };
   const today = getTodayKey();
   const dailyLevel = buildDailyLevel(today);
   const dailyClaimed = save.lastDailyClaim === today;
@@ -202,7 +213,14 @@ export function ModeSelectModal({
                       )}
                     </div>
                     <div className="small-ui text-[#b8c6d4] tabular-nums">
-                      {t(lang, 'pokornyCallsEvery')} {fl.callIntervalSec} s
+                      {fl.isBoss
+                        ? t(lang, 'bossTag')
+                        : floorNum <= 5
+                          ? t(lang, 'floorCalmShift')
+                          : floorNum <= 11
+                            ? t(lang, 'floorMoreCalls')
+                            : t(lang, 'floorPokornyPressure')}{' '}
+                      · +{fl.rewardCoins} {t(lang, 'coins')}
                     </div>
                     {best > 0 && <div className="small-ui text-[#2cb5a0] tabular-nums">{t(lang, 'best')}: {best}</div>}
                   </button>

@@ -92,16 +92,16 @@ export const QUOTES: QuoteBank = {
   },
   afterLayout: {
     cs: [
-      'Perry: 4 pásy před výtahy a 4 v chodbičkách sedí na milimetr!',
-      'Juve: Skvěle rozloženo, skoro žádný odpad — majitel by měl radost!',
-      'Jiřík: Konečně to začíná vypadat jako pořádná chodba.',
+      'Perry: Všechny pásy lícují na milimetr, žádná škvíra!',
+      'Juve: Skvěle rozloženo, skoro žádný odpad — majitel bude koukat!',
+      'Jiřík: Konečně to začíná vypadat jako pořádná podlaha.',
       'Perry: Přeložit půlky a jedem lepidlo!',
     ],
     en: [
-      'Perry: 4 strips by the lifts and 4 in the wings fit cleanly!',
-      'Juve: Nice layout, barely any waste!',
-      'Jiřík: Finally looks like a proper corridor.',
-      'Perry: Fold back the halves and glue away!',
+      'Perry: Every strip lines up to the millimeter!',
+      'Juve: Great layout, barely any waste!',
+      'Jiřík: Finally starting to look like a real floor.',
+      'Perry: Fold back the halves and spread the glue!',
     ],
   },
   afterGlue: {
@@ -181,8 +181,8 @@ export const QUOTES: QuoteBank = {
     en: ['Pipap: Found my lost crystal in the grass by the caravan! Luck for the whole day!'],
   },
   pepaTip: {
-    cs: ['Tip na závod: najezdi na kačákách hladce bez narážení, schody ale běhej po svých!'],
-    en: ['Race tip: glide smoothly on knee-rollers, but run stairs on your feet!'],
+    cs: ['Tip na závod: odrážej se na kačákách chodbou a vyhýbej se kuželům!'],
+    en: ['Race tip: push off along the corridor on knee-pads and dodge cones!'],
   },
 };
 

@@ -8,6 +8,7 @@ export function LayoutCutWidget({
   lang,
   targetLengths,
   labels,
+  rotateLabel,
   cuts,
   rotated,
   onChangeCut,
@@ -17,6 +18,7 @@ export function LayoutCutWidget({
   lang: Lang;
   targetLengths: number[];
   labels?: string[];
+  rotateLabel?: string;
   cuts: number[];
   rotated: boolean;
   onChangeCut: (idx: number, val: number) => void;
@@ -68,7 +70,7 @@ export function LayoutCutWidget({
           }`}
         >
           <RotateCw className="w-4 h-4" />
-          <span>{t(lang, 'rotateStrips')}</span>
+          <span>{rotateLabel ?? t(lang, 'rotateStrips')}</span>
         </button>
         <button
           type="button"

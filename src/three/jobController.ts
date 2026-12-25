@@ -18,6 +18,7 @@ export class JobWalkController {
   private zonePct: Record<string, number> = {};
   private lastStep: StepId = 'grind';
   private lastLevelId = '';
+  private lastRunId = -1;
   private lastHudEmit = 0;
   private lastWorkSfx = 0;
   private completedStepSent = '';
@@ -44,7 +45,7 @@ export class JobWalkController {
     this.tapTarget = { x, z };
   }
 
-  public resetForLevel(level: LevelDef, world: BuiltWorld, step: StepId): void {
+  public resetForLevel(level: LevelDef, world: BuiltWorld, step: StepId, runId = this.lastRunId): void {
     const sp = getLevelSpawn(level);
     world.pipap.position.set(sp.x, 0, sp.z);
     world.pipap.rotation.y = 0;
@@ -52,6 +53,7 @@ export class JobWalkController {
     this.zonePct = {};
     this.lastStep = step;
     this.lastLevelId = level.id;
+    this.lastRunId = runId;
     this.completedStepSent = '';
     world.setZonesForStep(step);
   }
@@ -60,6 +62,7 @@ export class JobWalkController {
     world: BuiltWorld;
     level: LevelDef;
     step: StepId;
+    runId?: number;
     dt: number;
     elapsed: number;
     joystick: MoveInput;
@@ -72,9 +75,10 @@ export class JobWalkController {
     onAutoStepComplete: (step: StepId) => void;
   }): { px: number; pz: number; inActiveZone: boolean } {
     const { world, level, step, dt, elapsed, joystick, speedMult, paused, lockMoveKeys } = params;
+    const runId = params.runId ?? 0;
     const moveMult = params.moveMult ?? 1.0;
-    if (level.id !== this.lastLevelId) {
-      this.resetForLevel(level, world, step);
+    if (level.id !== this.lastLevelId || runId !== this.lastRunId) {
+      this.resetForLevel(level, world, step, runId);
     } else if (step !== this.lastStep) {
       this.lastStep = step;
       this.zonePct = {};

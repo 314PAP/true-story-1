@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ThreeViewport } from './three/ThreeViewport';
 import { LoadingScreen } from './components/LoadingScreen';
 import { MainMenu } from './components/MainMenu';
-import { ModeSelectModal } from './components/ModeSelectModal';
+import { ModeSelectModal, type ModeSelectTab } from './components/ModeSelectModal';
 import { PlayScreen } from './components/PlayScreen';
 import { CaravanPanel } from './components/CaravanPanel';
 import { HowToPlayModal, LeaderboardModal, SettingsModal } from './components/SubModals';
@@ -11,7 +11,7 @@ import { FinaleCutscene } from './components/FinaleCutscene';
 import { BeerNightModal } from './components/BeerNightModal';
 import { UpdateBanner } from './components/UpdateBanner';
 import { soundEngine } from './game/audio';
-import { CAMPAIGN_LEVELS, TOWER_LEVEL, getTodayKey } from './game/levels';
+import { CAMPAIGN_LEVELS, TOWER_LEVEL, getNextSideLevel, getTodayKey, resolveAutostartLevel } from './game/levels';
 import { buildTowerFloorLevel, TOWER_FLOOR_COUNT } from './game/towerFloors';
 import { canPokornyCallAgain, getNextCallIntervalMs, getPokornyChoiceEffect, getPokornyEscalatedQuote, getPokornyFeedback, type PokornyChoiceId } from './game/pokornyCalls';
 import { calculateJobScore, computeNextStreak, evaluateNewBadges, getUpgradeCost, parseChallengeParams } from './game/rules';
@@ -52,7 +52,9 @@ export default function App() {
   const [paused, setPaused] = useState(false);
 
   const [mode, setMode] = useState<GameMode>('job');
+  const [modeTab, setModeTab] = useState<ModeSelectTab>('campaign');
   const [activeLevel, setActiveLevel] = useState<LevelDef>(TOWER_LEVEL);
+  const [runId, setRunId] = useState(0);
   const [stepIdx, setStepIdx] = useState(0);
   const [stepProgress, setStepProgress] = useState(0);
   const [stepResults, setStepResults] = useState<StepResult[]>([]);
@@ -95,15 +97,18 @@ export default function App() {
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search);
     const autostart = sp.get('autostart') === '1';
-    const bossStart = sp.get('level') === 'boss';
+    const levelParam = sp.get('level');
     const timer = window.setInterval(() => setLoadPct((p) => (p >= 100 ? 100 : p + 24)), 85);
     const done = window.setTimeout(() => {
       setLoadPct(100);
       if (autostart) {
         const reqStep = sp.get('step') as StepId | null;
         const startIdx = reqStep ? Math.max(0, STEP_ORDER.indexOf(reqStep)) : 0;
-        setActiveLevel(bossStart ? CAMPAIGN_LEVELS[3] : TOWER_LEVEL);
-        setMode('job');
+        const lvl = levelParam?.startsWith('floor_')
+          ? buildTowerFloorLevel(Math.max(1, Math.min(TOWER_FLOOR_COUNT, Number(levelParam.slice(6)) || 1)))
+          : resolveAutostartLevel(levelParam);
+        setActiveLevel(lvl);
+        setMode('job'); setRunId((r) => r + 1);
         setStepIdx(startIdx);
         setStepResults([]);
         stepResultsRef.current = []; callCountRef.current = 0; setPokornyCallCount(0);
@@ -134,19 +139,15 @@ export default function App() {
     moveInputRef.current = { x: 0, z: 0 };
     setActiveLevel(level);
     setMode(nextMode);
+    setRunId((r) => r + 1);
     setStepIdx(0);
     setStepProgress(0);
     setStepResults([]);
     stepResultsRef.current = []; callCountRef.current = 0; setPokornyCallCount(0);
     callDelayDeltaRef.current = 0; setNeedRollOut(false);
     weldLockRef.current = false;
-    setCombo(0);
-    setComboMax(0);
-    setEvidenceCount(0);
-    setPokornyAlert(false);
-    setShowFinale(false);
-    setPaused(false);
-    setRunResult(null);
+    setCombo(0); setComboMax(0); setEvidenceCount(0);
+    setPokornyAlert(false); setShowFinale(false); setPaused(false); setRunResult(null);
     setJobHud(INITIAL_HUD);
     jobStartRef.current = performance.now();
     stepStartRef.current = performance.now();
@@ -157,11 +158,9 @@ export default function App() {
 
   const startRace = useCallback((raceMode: 'kacaky' | 'kacaky2p' | 'stairs') => {
     soundEngine.playClick();
-    raceStateRef.current = { p1x: raceMode === 'kacaky2p' ? -1.1 : 0, p1z: 0, p2x: 1.1, p2z: 0, active: true };
-    setMode(raceMode);
-    setPaused(false);
-    setShowFinale(false);
-    setRunResult(null);
+    raceStateRef.current = { p1x: raceMode === 'stairs' ? 0 : -1.0, p1z: 0, p2x: 1.0, p2z: 0, active: true };
+    setMode(raceMode); setRunId((r) => r + 1);
+    setPaused(false); setShowFinale(false); setRunResult(null);
     setScreen('playing');
     showToast(pickQuote('pepaTip', lang));
   }, [lang, showToast]);
@@ -325,12 +324,14 @@ export default function App() {
     showToast(getPokornyFeedback(choice, lang));
   };
 
+  const nextSide = mode === 'job' && !activeLevel.isTower ? getNextSideLevel(activeLevel.id) : null;
+
   return (
     <div className="game-viewport">
       <UpdateBanner lang={lang} />
       <div className="game-stage">
         <ThreeViewport
-          sceneMode={sceneMode} level={activeLevel} activeStep={activeStep} stepProgress={stepProgress}
+          sceneMode={sceneMode} level={activeLevel} runId={runId} activeStep={activeStep} stepProgress={stepProgress}
           paused={paused} upgrades={save.upgrades} quality={settings.quality}
           crystalVisible={save.crystalFoundDate !== getTodayKey()} pokornyAlert={pokornyAlert}
           pokornyCallCount={pokornyCallCount}
@@ -359,7 +360,8 @@ export default function App() {
         )}
         {screen === 'modes' && (
           <ModeSelectModal
-            lang={lang} save={save} onBack={() => setScreen('menu')} onStartJob={startJob} onStartRace={startRace}
+            lang={lang} save={save} tab={modeTab} onChangeTab={setModeTab}
+            onBack={() => setScreen('menu')} onStartJob={startJob} onStartRace={startRace}
             onStartBeerNight={() => { soundEngine.playClick(); setScreen('beernight'); }}
             onClaimDaily={() => {
               const today = getTodayKey();
@@ -377,7 +379,7 @@ export default function App() {
         )}
         {screen === 'playing' && (
           <PlayScreen
-            lang={lang} mode={mode} level={activeLevel} step={activeStep} stepIdx={stepIdx} save={save}
+            lang={lang} mode={mode} level={activeLevel} runId={runId} step={activeStep} stepIdx={stepIdx} save={save}
             paused={paused} soundEnabled={settings.soundEnabled} evidenceCount={evidenceCount}
             pokornyAlert={pokornyAlert} pokornyQuote={pokornyQuote} pokornySlowed={isSlowed}
             jobHud={jobHud} needRollOut={needRollOut} moveInputRef={moveInputRef} raceStateRef={raceStateRef}
@@ -388,6 +390,7 @@ export default function App() {
             onMishapResolved={(q, bonus) => { setSave((s) => ({ ...s, coins: s.coins + bonus })); showToast(`${q} (+${bonus})`); }}
             onBurst={() => { burstTriggerRef.current += 1; }} onRaceFinish={handleRaceFinish}
             onRestart={() => (isJobMode ? startJob(activeLevel, mode) : startRace(mode as 'kacaky' | 'kacaky2p' | 'stairs'))}
+            onSelectModes={() => { setPaused(false); setScreen('modes'); }}
             onMenu={() => { setPaused(false); setScreen('menu'); }}
           />
         )}
@@ -403,8 +406,9 @@ export default function App() {
             lang={lang} result={runResult} initialName={save.playerName}
             onNameSaved={(n) => setSave((s) => ({ ...s, playerName: n }))}
             onReplayFinale={runResult.pokornyDefeated ? () => setShowFinale(true) : undefined}
-            onNextFloor={activeLevel.towerFloor && activeLevel.towerFloor < TOWER_FLOOR_COUNT ? () => startJob(buildTowerFloorLevel(activeLevel.towerFloor! + 1), 'job') : undefined}
-            onSideJobs={() => setScreen('modes')}
+            onNextFloor={mode === 'job' && activeLevel.towerFloor && activeLevel.towerFloor < TOWER_FLOOR_COUNT ? () => startJob(buildTowerFloorLevel(activeLevel.towerFloor! + 1), 'job') : undefined}
+            onNextLevel={nextSide ? () => startJob(nextSide, 'job') : undefined}
+            onSelectModes={() => setScreen('modes')}
             onRestart={() => (isJobMode ? startJob(activeLevel, mode) : startRace(mode as 'kacaky' | 'kacaky2p' | 'stairs'))}
             onMenu={() => setScreen('menu')}
           />

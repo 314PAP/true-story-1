@@ -4,6 +4,7 @@ import { getLevelSpawn, getWorkZones } from '../game/worldNav';
 import { getFloorTexture, type TexturePack } from './textures';
 import { buildCaravanWorld, buildRaceWorld } from './outdoorBuilder';
 import { buildTowerSketchStructure } from './towerBuilder';
+import { buildNonTowerRoomDecor } from './roomDecorBuilder';
 import { buildAllStepTools, stepToToolKey, type StepToolKey } from './stepTools';
 import {
   buildCrewModel,
@@ -31,6 +32,7 @@ export interface BuiltWorld {
   crew: THREE.Group[];
   skirtingMeshes: THREE.Mesh[];
   seamMeshes: THREE.Mesh[];
+  doormats: THREE.Mesh[];
   floorOverlays: THREE.Mesh[];
   pvcRolls: THREE.Group[];
   zoneVisuals: ZoneVisual[];
@@ -64,6 +66,7 @@ export function buildSceneWorld(
   const crew: THREE.Group[] = [];
   const skirtingMeshes: THREE.Mesh[] = [];
   const seamMeshes: THREE.Mesh[] = [];
+  const doormats: THREE.Mesh[] = [];
   const floorOverlays: THREE.Mesh[] = [];
   const pvcRolls: THREE.Group[] = [];
   let raceObstacles: THREE.Mesh[] = [];
@@ -158,8 +161,9 @@ export function buildSceneWorld(
 
     const stepOrder: StepId[] = ['grind', 'vacuum', 'primer', 'layout', 'glue1', 'glue2', 'weld', 'skirting'];
     const sIdxNow = stepOrder.indexOf(activeStep);
-    const hasFloor = sIdxNow >= 4 || mode === 'menu';
-    const showSeams = (sIdxNow >= 4 && sIdxNow < 7) || mode === 'menu';
+    const hasFloor = mode === 'menu' || sIdxNow >= 4;
+    const showSeams = mode !== 'menu' && sIdxNow >= 4 && sIdxNow < 7;
+    const showMats = mode !== 'menu' && sIdxNow >= 7;
 
     level.rooms.forEach((r) => {
       const base = new THREE.Mesh(track(new THREE.BoxGeometry(r.w, 0.14, r.d)), concMat);
@@ -167,7 +171,6 @@ export function buildSceneWorld(
       base.receiveShadow = true;
       root.add(base);
 
-      // Floor overlay only on playable PVC rooms (not stairwell landing) with world-scaled UVs
       if (r.id !== 'stair_landing') {
         const planeGeo = track(new THREE.PlaneGeometry(r.w - 0.04, r.d - 0.04));
         const uv = planeGeo.attributes.uv as THREE.BufferAttribute;
@@ -190,17 +193,11 @@ export function buildSceneWorld(
     const main = level.rooms[0];
 
     if (level.isTower) {
-      buildTowerSketchStructure(root, pack, wallMat, concMat, track);
+      doormats.push(...buildTowerSketchStructure(root, pack, wallMat, concMat, track, level.towerFloor ?? 1));
     } else {
-      const backWall = new THREE.Mesh(track(new THREE.BoxGeometry(main.w + 0.4, 2.6, 0.22)), wallMat);
-      backWall.position.set(main.x + main.w / 2, 1.3, main.z - 0.11);
-      root.add(backWall);
-      [-0.09, main.w + 0.09].forEach((ox) => {
-        const side = new THREE.Mesh(track(new THREE.BoxGeometry(0.18, 2.2, main.d + 0.4)), wallMat);
-        side.position.set(main.x + ox, 1.1, main.z + main.d / 2);
-        root.add(side);
-      });
+      doormats.push(...buildNonTowerRoomDecor(root, level, pack, wallMat, track));
     }
+    doormats.forEach((m) => { m.visible = showMats; });
 
     level.seams.forEach((seam) => {
       const dx = seam.x2 - seam.x1;
@@ -224,23 +221,26 @@ export function buildSceneWorld(
       root.add(mesh);
     });
 
-    for (let i = 0; i < 6; i++) {
-      const sk = new THREE.Mesh(track(new THREE.BoxGeometry(1.28, 0.12, 0.05)), skirtMat);
-      sk.position.set(main.x + 0.7 + i * 1.32, 0.08, main.z + 0.06);
-      sk.visible = sIdxNow >= 7;
+    // Fit skirting segments cleanly inside back wall width so nothing overhangs smaller rooms (e.g. 6 m kitchen)
+    const segCount = Math.max(4, Math.round(main.w / 1.3));
+    const segStep = (main.w - 0.16) / segCount;
+    for (let i = 0; i < segCount; i++) {
+      const sk = new THREE.Mesh(track(new THREE.BoxGeometry(segStep - 0.04, 0.12, 0.05)), skirtMat);
+      sk.position.set(main.x + 0.08 + (i + 0.5) * segStep, 0.08, main.z + 0.06);
+      sk.visible = mode !== 'menu' && sIdxNow >= 7;
       skirtingMeshes.push(sk);
       root.add(sk);
     }
 
-    // PVC roll is visible only before the strips are laid (grind..layout), removed after laying
+    // PVC roll is visible ONLY before strips are laid (grind..layout), hidden after laying and in menu
     const rollColor = level.material === 'wood_oak' ? 0x9d744a : level.material === 'tile_stone' ? 0xc2c4be : level.material === 'pvc_warm' ? 0xc8a97e : 0x5c7c88;
     const roll1 = buildPvcRoll(rollColor);
-    roll1.position.set(0.75, 0, main.z + 0.52);
-    roll1.visible = !hasFloor || mode === 'menu';
+    roll1.position.set(level.isTower ? 0.75 : main.x + main.w - 1.15, 0, main.z + 0.65);
+    roll1.visible = mode !== 'menu' && !hasFloor;
     pvcRolls.push(roll1);
     root.add(roll1);
 
-    // Active crew: Perry (bald, tape), Jiřík (short dark hair, glue bucket), Juve (bald, trowel)
+    // Active crew: Perry (short dark hair, tape), Jiřík (short dark hair, glue bucket), Juve (short dark hair, trowel)
     const perry = buildCrewModel('perry', pack.shadowDisc);
     perry.position.set(main.x + 0.75, 0, main.z + 1.15);
     perry.rotation.y = -0.8;
@@ -281,7 +281,7 @@ export function buildSceneWorld(
   }
 
   return {
-    root, pipap, pipap2, pokorny, kachna, listerka, tools, crew, skirtingMeshes, seamMeshes,
+    root, pipap, pipap2, pokorny, kachna, listerka, tools, crew, skirtingMeshes, seamMeshes, doormats,
     floorOverlays, pvcRolls, zoneVisuals, walkMarker, floorClickPlane, dogTail, crystal, raceObstacles,
     setZonesForStep,
     dispose: () => disposables.forEach((d) => d.dispose()),
