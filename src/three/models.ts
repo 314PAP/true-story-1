@@ -30,12 +30,19 @@ function buildHumanoid(shadowTex: THREE.Texture, opts: HumanoidOpts): THREE.Grou
   hipsPivot.position.set(0, 0.72, 0);
   g.add(hipsPivot);
 
+  const kneeMat = mat(0x1f262e, 0.85, 0.08);
+  const beltMat = mat(0x3a281a, 0.72, 0.12);
+  const buckleMat = mat(0xd8b154, 0.25, 0.85);
+
   const leftLegPivot = new THREE.Group();
   leftLegPivot.position.set(-0.12, 0, 0);
   const lLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.075, 0.62, 10), pantsMat);
   lLeg.position.y = -0.31;
   lLeg.castShadow = true;
   leftLegPivot.add(lLeg);
+  const lKnee = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.14, 0.08), kneeMat);
+  lKnee.position.set(0, -0.34, -0.06);
+  leftLegPivot.add(lKnee);
   const lBoot = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 0.24), bootMat);
   lBoot.position.set(0, -0.67, -0.04);
   lBoot.castShadow = true;
@@ -48,6 +55,9 @@ function buildHumanoid(shadowTex: THREE.Texture, opts: HumanoidOpts): THREE.Grou
   rLeg.position.y = -0.31;
   rLeg.castShadow = true;
   rightLegPivot.add(rLeg);
+  const rKnee = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.14, 0.08), kneeMat);
+  rKnee.position.set(0, -0.34, -0.06);
+  rightLegPivot.add(rKnee);
   const rBoot = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 0.24), bootMat);
   rBoot.position.set(0, -0.67, -0.04);
   rBoot.castShadow = true;
@@ -62,8 +72,15 @@ function buildHumanoid(shadowTex: THREE.Texture, opts: HumanoidOpts): THREE.Grou
   torso.castShadow = true;
   upperBodyPivot.add(torso);
 
+  const belt = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.075, 0.265), beltMat);
+  belt.position.set(0, 0.03, 0);
+  upperBodyPivot.add(belt);
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.065, 0.03), buckleMat);
+  buckle.position.set(0, 0.03, -0.14);
+  upperBodyPivot.add(buckle);
+
   const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.055, 0.26), mat(0xeff4f8, 0.3, 0.25));
-  stripe.position.set(0, 0.18, 0);
+  stripe.position.set(0, 0.22, 0);
   upperBodyPivot.add(stripe);
 
   const leftArmPivot = new THREE.Group();
@@ -199,24 +216,24 @@ function attachCrewPropAndHalo(g: THREE.Group, prop: 'tape' | 'bucket' | 'trowel
   return g;
 }
 
-/** Perry — plešatý, tyrkysové oblečení, drží svinovací metr */
+/** Perry — krátké tmavé vlasy, tyrkysové oblečení, drží svinovací metr */
 export function buildPerryModel(shadowTex: THREE.Texture): THREE.Group {
   return attachCrewPropAndHalo(buildHumanoid(shadowTex, {
-    shirtColor: 0x2cb5a0, pantsColor: 0x2b3a4a, hairStyle: 'bald', skinColor: 0xd9ac88,
+    shirtColor: 0x2cb5a0, pantsColor: 0x2b3a4a, hairStyle: 'short', dreadColor: 0x2a1f16, skinColor: 0xd9ac88,
   }), 'tape');
 }
 
-/** Jiřík — modré pracovní oblečení, krátké vlasy, nosí kyblík lepidla */
+/** Jiřík — krátké tmavé vlasy, modré pracovní oblečení, nosí kyblík lepidla */
 export function buildJirikModel(shadowTex: THREE.Texture): THREE.Group {
   return attachCrewPropAndHalo(buildHumanoid(shadowTex, {
-    shirtColor: 0x3b82d6, pantsColor: 0x283546, hairStyle: 'short', dreadColor: 0x3c2c1f, skinColor: 0xdab08c,
+    shirtColor: 0x3b82d6, pantsColor: 0x283546, hairStyle: 'short', dreadColor: 0x2e2118, skinColor: 0xdab08c,
   }), 'bucket');
 }
 
-/** Juve — plešatý, fialové oblečení, drží hladítko */
+/** Juve — krátké tmavé vlasy, fialové oblečení, drží hladítko */
 export function buildJuveModel(shadowTex: THREE.Texture): THREE.Group {
   return attachCrewPropAndHalo(buildHumanoid(shadowTex, {
-    shirtColor: 0x9c62cc, pantsColor: 0x2a333f, hairStyle: 'bald', skinColor: 0xd39f7b,
+    shirtColor: 0x9c62cc, pantsColor: 0x2a333f, hairStyle: 'short', dreadColor: 0x231a14, skinColor: 0xd39f7b,
   }), 'trowel');
 }
 

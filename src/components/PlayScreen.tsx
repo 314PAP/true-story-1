@@ -4,6 +4,7 @@ import { JobMinigameDock } from './JobMinigameDock';
 import { TouchJoystick } from './TouchJoystick';
 import { RaceOverlay } from './RaceOverlay';
 import { PauseModal } from './SubModals';
+import { MishapBanner } from './MishapBanner';
 import type { MoveInput } from '../three/jobController';
 import type { PokornyChoiceId } from '../game/pokornyCalls';
 import type { GameMode, JobHudState, Lang, LevelDef, SaveData, StepId, StepResult } from '../game/types';
@@ -38,6 +39,7 @@ interface PlayScreenProps {
   onWeldLockChange: (locked: boolean) => void;
   onStepProgress: (pct: number) => void;
   onStepComplete: (res: StepResult) => void;
+  onMishapResolved: (quote: string, bonusCoins: number) => void;
   onBurst: () => void;
   onRaceFinish: (result: {
     score: number;
@@ -52,7 +54,7 @@ interface PlayScreenProps {
 }
 
 export function PlayScreen(props: PlayScreenProps) {
-  const { lang, mode, level, paused, soundEnabled, stepIdx, evidenceCount } = props;
+  const { lang, mode, level, paused, soundEnabled, stepIdx } = props;
   const isJobMode = mode === 'job' || mode === 'daily';
 
   return (
@@ -62,8 +64,6 @@ export function PlayScreen(props: PlayScreenProps) {
           {isJobMode
             ? `${t(lang, level.titleKey as DictKey)}${level.towerFloor && !level.isBoss ? ` ${level.towerFloor}/16` : ''} · ${t(lang, 'stepLabel')} ${stepIdx + 1}/8`
             : t(lang, mode === 'stairs' ? 'stairsTitle' : mode === 'kacaky2p' ? 'kacaky2pTitle' : 'kacakyTitle')}
-          {isJobMode && level.isTower && ` · ${t(lang, 'elevatorsLabel')}`}
-          {isJobMode && level.isBoss && ` · ${t(lang, 'evidenceFound')}: ${evidenceCount}`}
           {props.pokornySlowed && <span className="ml-2 text-[#ff9b8f]">· {t(lang, 'pokornySlowNotice')}</span>}
         </div>
         <div className="pointer-events-auto flex items-center gap-2">
@@ -85,6 +85,16 @@ export function PlayScreen(props: PlayScreenProps) {
           </button>
         </div>
       </div>
+
+      {isJobMode && (
+        <MishapBanner
+          lang={lang}
+          step={props.step}
+          paused={paused}
+          blockedByCall={props.pokornyAlert}
+          onResolved={props.onMishapResolved}
+        />
+      )}
 
       {isJobMode ? (
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-end justify-between gap-3 p-[clamp(8px,2vmin,16px)]">

@@ -114,6 +114,8 @@ export interface SaveData {
   crystalFoundDate: string;
   totalJobs: number;
   hasNepokornyFolder: boolean;
+  towerProgressFloor: number;
+  towerCompleted: boolean;
 }
 
 export interface StepResult {
@@ -140,6 +142,8 @@ export interface JobRunResult {
   p2Time?: number;
   isNewBest: boolean;
   evidenceCollected?: number;
+  towerFloor?: number;
+  towerCompleted?: boolean;
 }
 
 export interface PokornyCall {

@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { ArrowLeft, Beer, Building2, Calendar, Gift, Lock, Play, Timer, Users, Footprints } from 'lucide-react';
-import { CAMPAIGN_LEVELS, buildDailyLevel, getTodayKey } from '../game/levels';
-import { getAllTowerFloors } from '../game/towerFloors';
+import { ArrowLeft, Beer, Building2, Calendar, Check, Gift, Lock, Play, Timer, Users, Footprints } from 'lucide-react';
+import { SIDE_APARTMENT_LEVELS, buildDailyLevel, getTodayKey } from '../game/levels';
+import { buildTowerFloorLevel, getAllTowerFloors, TOWER_FLOOR_COUNT } from '../game/towerFloors';
 import { t, type DictKey } from '../game/i18n';
 import type { GameMode, Lang, LevelDef, SaveData } from '../game/types';
 
@@ -84,57 +84,81 @@ export function ModeSelectModal({
 
       <div className="modal-scroll flex-1 pr-1">
         {tab === 'campaign' ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pb-4">
-            {CAMPAIGN_LEVELS.map((lvl, idx) => {
-              const unlocked = idx <= save.unlockedLevelIdx || !lvl.isBoss;
-              const best = save.bestScores[lvl.id] ?? 0;
-              return (
+          <div className="flex flex-col gap-4 pb-4">
+            {/* Main tower progression contract (floor 1 -> 16) */}
+            <div className="rounded-2xl border-2 border-[#f5a623] bg-[#212832] p-4 flex flex-col gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="heading-ui text-[#f5a623]">{t(lang, 'towerMainTitle')}</h3>
+                  <p className="small-ui text-[#c2cdd8]">{t(lang, 'floorsHint')}</p>
+                </div>
+                <span className="rounded-lg border border-white/20 bg-[#151c23] px-3 py-1 small-ui font-bold tabular-nums text-[#2cb5a0]">
+                  {save.towerCompleted ? t(lang, 'towerCompletedBadge') : `${t(lang, 'floorLabel')} ${save.towerProgressFloor}/${TOWER_FLOOR_COUNT}`}
+                </span>
+              </div>
+              <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/10">
+                <div
+                  className="h-full bg-[#2cb5a0] origin-left transition-transform duration-200"
+                  style={{ width: '100%', transform: `scaleX(${Math.max(0.06, (save.towerCompleted ? TOWER_FLOOR_COUNT : save.towerProgressFloor) / TOWER_FLOOR_COUNT)})` }}
+                />
+              </div>
+              <div className="flex flex-wrap gap-2">
                 <button
-                  key={lvl.id}
                   type="button"
-                  disabled={!unlocked}
-                  onClick={() => onStartJob(lvl, 'job')}
-                  className={`touch-btn flex-col items-start justify-between rounded-2xl border p-4 text-left ${
-                    unlocked
-                      ? lvl.isBoss
-                        ? 'border-[#e25b4b] bg-[#291b1c] hover:bg-[#362223]'
-                        : lvl.isTower
-                          ? 'border-[#f5a623] bg-[#242a32] hover:bg-[#2d3540]'
-                          : 'border-white/20 bg-[#1d252f] hover:border-[#f5a623]'
-                      : 'border-white/10 bg-white/5 opacity-60 cursor-not-allowed'
-                  }`}
+                  onClick={() => onStartJob(buildTowerFloorLevel(save.towerCompleted ? TOWER_FLOOR_COUNT : save.towerProgressFloor), 'job')}
+                  className="touch-btn flex-1 rounded-xl bg-[#f5a623] px-4 font-extrabold text-[#11161c] body-ui"
                 >
-                  <div className="flex w-full items-center justify-between gap-2">
-                    <span className="heading-ui">{t(lang, lvl.titleKey as DictKey)}</span>
-                    {!unlocked ? (
-                      <Lock className="w-5 h-5 shrink-0 text-[#b7c2ce]" />
-                    ) : (
-                      <Play className="w-5 h-5 shrink-0 text-[#f5a623]" />
-                    )}
-                  </div>
-                  <p className="small-ui text-[#c2cdd8]">{t(lang, lvl.descKey as DictKey)}</p>
-                  <div className="mt-2 flex flex-wrap gap-3 small-ui text-[#d8e1ea] tabular-nums">
-                    <span>{diffLabel(lvl.difficulty)}</span>
-                    <span>·</span>
-                    <span>{lvl.targetAreaM2} m²</span>
-                    {lvl.isBoss && (
-                      <>
-                        <span>·</span>
-                        <span className="text-[#e25b4b] font-bold">{t(lang, 'bossTag')}</span>
-                      </>
-                    )}
-                    {best > 0 && (
-                      <>
-                        <span>·</span>
-                        <span className="text-[#f5a623]">
-                          {t(lang, 'best')}: {best}
-                        </span>
-                      </>
-                    )}
-                  </div>
+                  <Play className="w-5 h-5 fill-current" />
+                  <span>{t(lang, 'towerContinueBtn')} {save.towerCompleted ? TOWER_FLOOR_COUNT : save.towerProgressFloor}/16</span>
                 </button>
-              );
-            })}
+                <button
+                  type="button"
+                  onClick={() => setTab('floors')}
+                  className="touch-btn rounded-xl border border-white/25 bg-white/5 px-3 small-ui font-bold"
+                >
+                  <Building2 className="w-4 h-4 text-[#2cb5a0]" />
+                  <span>{t(lang, 'tabFloors')}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Side apartment jobs usable anytime between floors */}
+            <div>
+              <h3 className="body-ui font-bold text-[#f4f6f8]">{t(lang, 'sideJobsTitle')}</h3>
+              <p className="small-ui text-[#9fb0c0] mb-2">{t(lang, 'sideJobsHint')}</p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {SIDE_APARTMENT_LEVELS.map((lvl) => {
+                  const best = save.bestScores[lvl.id] ?? 0;
+                  return (
+                    <button
+                      key={lvl.id}
+                      type="button"
+                      onClick={() => onStartJob(lvl, 'job')}
+                      className="touch-btn flex-col items-start justify-between rounded-2xl border border-white/20 bg-[#1d252f] p-4 text-left hover:border-[#2cb5a0]"
+                    >
+                      <div className="flex w-full items-center justify-between gap-2">
+                        <span className="heading-ui">{t(lang, lvl.titleKey as DictKey)}</span>
+                        <Play className="w-5 h-5 shrink-0 text-[#2cb5a0]" />
+                      </div>
+                      <p className="small-ui text-[#c2cdd8]">{t(lang, lvl.descKey as DictKey)}</p>
+                      <div className="mt-2 flex flex-wrap gap-3 small-ui text-[#d8e1ea] tabular-nums">
+                        <span>{diffLabel(lvl.difficulty)}</span>
+                        <span>·</span>
+                        <span>{lvl.targetAreaM2} m²</span>
+                        <span>·</span>
+                        <span className="text-[#f5a623]">+{lvl.rewardCoins} {t(lang, 'coins')}</span>
+                        {best > 0 && (
+                          <>
+                            <span>·</span>
+                            <span className="text-[#2cb5a0]">{t(lang, 'best')}: {best}</span>
+                          </>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         ) : tab === 'floors' ? (
           <div className="flex flex-col gap-3 pb-4">
@@ -143,24 +167,39 @@ export function ModeSelectModal({
               {towerFloors.map((fl) => {
                 const best = save.bestScores[fl.id] ?? 0;
                 const floorNum = fl.towerFloor ?? 1;
+                const unlocked = save.towerCompleted || floorNum <= save.towerProgressFloor;
+                const isCurrent = !save.towerCompleted && floorNum === save.towerProgressFloor;
                 return (
                   <button
                     key={fl.id}
                     type="button"
+                    disabled={!unlocked}
                     onClick={() => onStartJob(fl, 'job')}
                     className={`touch-btn flex-col items-start justify-between rounded-2xl border p-3 text-left ${
-                      fl.isBoss
-                        ? 'border-[#e25b4b] bg-[#2c191a] hover:bg-[#3a2022]'
-                        : best > 0
-                          ? 'border-[#2cb5a0]/70 bg-[#1a2929] hover:bg-[#223535]'
-                          : 'border-white/20 bg-[#1d252f] hover:border-[#f5a623]'
+                      !unlocked
+                        ? 'border-white/10 bg-white/5 opacity-50 cursor-not-allowed'
+                        : fl.isBoss
+                          ? 'border-[#e25b4b] bg-[#2c191a] hover:bg-[#3a2022]'
+                          : isCurrent
+                            ? 'border-[#f5a623] bg-[#282419] hover:bg-[#352f20]'
+                            : best > 0
+                              ? 'border-[#2cb5a0]/70 bg-[#1a2929] hover:bg-[#223535]'
+                              : 'border-white/20 bg-[#1d252f] hover:border-[#f5a623]'
                     }`}
                   >
                     <div className="flex w-full items-center justify-between gap-1">
                       <span className="body-ui font-extrabold">
                         {t(lang, 'floorLabel')} {floorNum}
                       </span>
-                      {fl.isBoss ? <span className="small-ui text-[#ff8d7f] font-bold">{t(lang, 'bossTag')}</span> : <Play className="w-4 h-4 text-[#f5a623]" />}
+                      {!unlocked ? (
+                        <Lock className="w-4 h-4 text-[#9aa8b6]" />
+                      ) : fl.isBoss ? (
+                        <span className="small-ui text-[#ff8d7f] font-bold">{t(lang, 'bossTag')}</span>
+                      ) : best > 0 ? (
+                        <Check className="w-4 h-4 text-[#2cb5a0]" />
+                      ) : (
+                        <Play className="w-4 h-4 text-[#f5a623]" />
+                      )}
                     </div>
                     <div className="small-ui text-[#b8c6d4] tabular-nums">
                       {t(lang, 'pokornyCallsEvery')} {fl.callIntervalSec} s

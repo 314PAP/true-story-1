@@ -9,7 +9,7 @@ const BUILD_ID = `${APP_VERSION}-${Date.now().toString(36)}`;
 
 export default defineConfig(() => {
   return {
-    base: './',
+    base: process.env.VITE_BASE_PATH || './',
     define: {
       __APP_VERSION__: JSON.stringify(APP_VERSION),
       __BUILD_ID__: JSON.stringify(BUILD_ID),

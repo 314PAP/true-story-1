@@ -84,16 +84,21 @@ function buildDogLegFlight(root: THREE.Group, track: TrackFn, o: FlightOptions):
     const xCenter = o.xFrom + totalDx * t;
     // Step elevation interpolated cleanly between yFrom and yTo
     const yTop = o.yFrom + (o.yTo - o.yFrom) * ((s + 1) / (o.steps + 1));
+    // Shade tread subtly darker as steps descend deeper so 3D direction reads unmistakably from above
+    const depthShade = THREE.MathUtils.clamp(1 + yTop * 0.44, 0.46, 1.08);
+    const stepTreadMat = o.treadMat.clone();
+    stepTreadMat.color.setRGB(0.87 * depthShade, 0.85 * depthShade, 0.81 * depthShade);
+    track(stepTreadMat);
 
     // Solid concrete riser block down to pit floor (no floating gaps)
-    const riserH = Math.max(0.08, yTop - treadH - o.pitY);
+    const riserH = Math.max(0.06, yTop - treadH - o.pitY);
     const riser = new THREE.Mesh(track(new THREE.BoxGeometry(stepW + 0.008, riserH, o.width)), o.riserMat);
     riser.position.set(xCenter, o.pitY + riserH / 2, o.zCenter);
     riser.receiveShadow = true;
     root.add(riser);
 
     // Slightly overhanging speckled terrazzo tread slab
-    const tread = new THREE.Mesh(track(new THREE.BoxGeometry(stepW + 0.025, treadH, o.width + 0.02)), o.treadMat);
+    const tread = new THREE.Mesh(track(new THREE.BoxGeometry(stepW + 0.025, treadH, o.width + 0.02)), stepTreadMat);
     tread.position.set(xCenter + nosingDir * 0.008, yTop - treadH / 2, o.zCenter);
     tread.castShadow = true;
     tread.receiveShadow = true;
@@ -157,9 +162,9 @@ function buildDogLegFlight(root: THREE.Group, track: TrackFn, o: FlightOptions):
  * Closed Czech panelák stairwell behind the elevator block (x: -2.5..+2.5, z: 3.5..6.14):
  * - Right wall (x = +2.5) is SOLID and capped, completely separating right_wing from PODESTA.
  * - Left wall (x = -2.5) has solid upper wall + closed SCHODY fire door at z = 5.5.
- * - Dog-leg staircase:
- *   1) Back flight (z = 4.94..6.02): from SCHODY door landing (y = 0.0) DOWN → PODESTA (y = -0.44).
- *   2) Front flight (z = 3.60..4.68): from PODESTA (y = -0.44) UP → upper landing (y = +0.36).
+ * - Dog-leg staircase going continuously DOWN then turning on PODESTA:
+ *   1) Back flight (z = 5.47, by camera): from SCHODY door landing (y = 0.0) DOWN → PODESTA (y = -0.58).
+ *   2) Front flight (z = 4.14, by lifts): from PODESTA (y = -0.58) FURTHER DOWN → lower landing (y = -1.16) (opposite direction = UP).
  */
 export function buildTowerStairwell(
   root: THREE.Group,
@@ -169,9 +174,9 @@ export function buildTowerStairwell(
   track: TrackFn,
   makePlaqueTexture: PlaqueFn
 ): void {
-  const pitY = -0.78;
-  const podestaY = -0.44;
-  const upperY = 0.36;
+  const pitY = -1.42;
+  const podestaY = -0.58;
+  const lowerY = -1.16;
 
   const terrazzoTex = track(makeTerrazzoTexture());
   const treadMat = track(new THREE.MeshStandardMaterial({ map: terrazzoTex, roughness: 0.58, metalness: 0.06, color: 0xded9cf }));
@@ -277,27 +282,27 @@ export function buildTowerStairwell(
       })
     );
 
-  // Solid sunken terrazzo PODESTA landing (right side: x = +0.68..+2.42, z = 3.55..6.07, top y = -0.44)
-  // Base block stops strictly BELOW the terrazzo slab to eliminate z-fighting completely!
+  // Solid sunken terrazzo PODESTA landing (right side: x = +0.68..+2.42, top y = -0.58, darker cool tone)
+  const podMat = track(new THREE.MeshStandardMaterial({ map: terrazzoTex, roughness: 0.65, metalness: 0.05, color: 0xaab1b6 }));
   const podBaseH = Math.max(0.08, podestaY - slabH - pitY);
   const podBlock = new THREE.Mesh(track(new THREE.BoxGeometry(1.74, podBaseH, 2.5)), riserMat);
   podBlock.position.set(1.56, pitY + podBaseH / 2, 4.82);
   podBlock.receiveShadow = true;
   root.add(podBlock);
-  const podTop = new THREE.Mesh(track(new THREE.BoxGeometry(1.76, slabH, 2.52)), treadMat);
+  const podTop = new THREE.Mesh(track(new THREE.BoxGeometry(1.76, slabH, 2.52)), podMat);
   podTop.position.set(1.56, podestaY - slabH / 2, 4.82);
   podTop.receiveShadow = true;
   root.add(podTop);
   const podTrim = new THREE.Mesh(track(new THREE.BoxGeometry(0.048, 0.024, 2.52)), nosingMat);
   podTrim.position.set(0.675, podestaY + 0.012, 4.82);
   root.add(podTrim);
-  const podTex = track(makePlaqueTexture('PODESTA', '#2cb5a0', '#1b2730', '#bff7ee', 190));
-  const podLbl = new THREE.Mesh(track(new THREE.PlaneGeometry(1.44, 0.38)), makePlaqueMat(podTex));
+  const podTex = track(makePlaqueTexture('PODESTA ↺', '#2cb5a0', '#18242e', '#bff7ee', 210));
+  const podLbl = new THREE.Mesh(track(new THREE.PlaneGeometry(1.48, 0.38)), makePlaqueMat(podTex));
   podLbl.rotation.x = -Math.PI / 2;
   podLbl.position.set(1.56, podestaY + 0.02, 4.82);
   root.add(podLbl);
 
-  // Inner door landing just inside SCHODY door (x: -2.42..-1.80, z: 4.88..6.06, top y = 0.0)
+  // Inner door landing just inside SCHODY door (top y = 0.0, brightest level)
   const doorBaseH = Math.max(0.08, 0.0 - slabH - pitY);
   const doorLand = new THREE.Mesh(track(new THREE.BoxGeometry(0.6, doorBaseH, 1.15)), riserMat);
   doorLand.position.set(-2.11, pitY + doorBaseH / 2, 5.47);
@@ -307,25 +312,26 @@ export function buildTowerStairwell(
   doorLandTop.receiveShadow = true;
   root.add(doorLandTop);
   const downTex = track(makePlaqueTexture('DOLŮ →', '#f5a623', '#292217', '#ffd98a', 150));
-  const downLbl = new THREE.Mesh(track(new THREE.PlaneGeometry(0.54, 0.23)), makePlaqueMat(downTex));
+  const downLbl = new THREE.Mesh(track(new THREE.PlaneGeometry(0.56, 0.24)), makePlaqueMat(downTex));
   downLbl.rotation.x = -Math.PI / 2;
   downLbl.position.set(-2.11, 0.02, 5.47);
   root.add(downLbl);
 
-  // Upper exit landing at top of front flight (x: -2.42..-1.80, z: 3.55..4.73, top y = +0.36)
-  const upBaseH = Math.max(0.08, upperY - slabH - pitY);
-  const upLand = new THREE.Mesh(track(new THREE.BoxGeometry(0.6, upBaseH, 1.15)), riserMat);
-  upLand.position.set(-2.11, pitY + upBaseH / 2, 4.14);
-  root.add(upLand);
-  const upLandTop = new THREE.Mesh(track(new THREE.BoxGeometry(0.62, slabH, 1.17)), treadMat);
-  upLandTop.position.set(-2.11, upperY - slabH / 2, 4.14);
-  upLandTop.receiveShadow = true;
-  root.add(upLandTop);
-  const upTex = track(makePlaqueTexture('← NAHORU', '#2cb5a0', '#162825', '#9bf5e5', 165));
-  const upLbl = new THREE.Mesh(track(new THREE.PlaneGeometry(0.56, 0.23)), makePlaqueMat(upTex));
-  upLbl.rotation.x = -Math.PI / 2;
-  upLbl.position.set(-2.11, upperY + 0.02, 4.14);
-  root.add(upLbl);
+  // Deep lower landing at bottom of 2nd flight (top y = -1.16, darkest level — continues down below, ↑ back up)
+  const lowMat = track(new THREE.MeshStandardMaterial({ map: terrazzoTex, roughness: 0.72, metalness: 0.04, color: 0x70777f }));
+  const lowBaseH = Math.max(0.06, lowerY - slabH - pitY);
+  const lowLand = new THREE.Mesh(track(new THREE.BoxGeometry(0.6, lowBaseH, 1.15)), riserMat);
+  lowLand.position.set(-2.11, pitY + lowBaseH / 2, 4.14);
+  root.add(lowLand);
+  const lowLandTop = new THREE.Mesh(track(new THREE.BoxGeometry(0.62, slabH, 1.17)), lowMat);
+  lowLandTop.position.set(-2.11, lowerY - slabH / 2, 4.14);
+  lowLandTop.receiveShadow = true;
+  root.add(lowLandTop);
+  const lowTex = track(makePlaqueTexture('← DOLŮ', '#f5a623', '#1f1b15', '#ffd27a', 165));
+  const lowLbl = new THREE.Mesh(track(new THREE.PlaneGeometry(0.58, 0.24)), makePlaqueMat(lowTex));
+  lowLbl.rotation.x = -Math.PI / 2;
+  lowLbl.position.set(-2.11, lowerY + 0.02, 4.14);
+  root.add(lowLbl);
 
   // Low cutaway central divider wall separating the two flights + steel end newel post
   const divTopY = 0.56;
@@ -334,48 +340,27 @@ export function buildTowerStairwell(
   divWall.castShadow = true;
   divWall.receiveShadow = true;
   root.add(divWall);
-  const divCap = new THREE.Mesh(track(new THREE.BoxGeometry(3.16, 0.06, 0.17)), capMat);
+  const divCap = new THREE.Mesh(track(new THREE.BoxGeometry(3.16, 0.06, 0.2)), capMat);
   divCap.position.set(-0.88, divTopY + 0.03, 4.81);
   root.add(divCap);
-  const newel = new THREE.Mesh(track(new THREE.BoxGeometry(0.14, divTopY - pitY + 0.22, 0.19)), frameMat);
-  newel.position.set(0.68, (divTopY + pitY + 0.22) / 2, 4.81);
+  const upTipTex = track(makePlaqueTexture('↓ DOLŮ · ↑ NAHORU', '#2cb5a0', '#162825', '#9bf5e5', 280));
+  const upTip = new THREE.Mesh(track(new THREE.PlaneGeometry(1.9, 0.22)), makePlaqueMat(upTipTex));
+  upTip.rotation.x = -Math.PI / 2;
+  upTip.position.set(-0.88, divTopY + 0.08, 4.81);
+  root.add(upTip);
+  const newel = new THREE.Mesh(track(new THREE.BoxGeometry(0.14, divTopY - pitY + 0.2, 0.19)), frameMat);
+  newel.position.set(0.68, (divTopY + pitY + 0.2) / 2, 4.81);
   root.add(newel);
 
-  // Back flight (closest to camera): 8 sculpted steps DOWN from SCHODY door (y = 0.0) → PODESTA (y = -0.44)
+  // 1st flight (closest to camera): 8 steps DOWN from SCHODY door (0.0) → PODESTA (-0.58)
   buildDogLegFlight(root, track, {
-    xFrom: -1.8,
-    xTo: 0.68,
-    yFrom: 0.0,
-    yTo: podestaY,
-    zCenter: 5.47,
-    width: 1.16,
-    steps: 8,
-    pitY,
-    railEdgesZ: [4.95, 5.99],
-    treadMat,
-    riserMat,
-    nosingMat,
-    stringerMat,
-    railMat,
-    balusterMat,
+    xFrom: -1.8, xTo: 0.68, yFrom: 0.0, yTo: podestaY, zCenter: 5.47, width: 1.16, steps: 8, pitY,
+    railEdgesZ: [4.95, 5.99], treadMat, riserMat, nosingMat, stringerMat, railMat, balusterMat,
   });
 
-  // Front flight (against elevator core): 8 sculpted steps UP from PODESTA (y = -0.44) → upper landing (y = +0.36)
+  // 2nd flight (against elevator core): 8 steps FURTHER DOWN from PODESTA (-0.58) → lower landing (-1.16)
   buildDogLegFlight(root, track, {
-    xFrom: 0.68,
-    xTo: -1.8,
-    yFrom: podestaY,
-    yTo: upperY,
-    zCenter: 4.14,
-    width: 1.18,
-    steps: 8,
-    pitY,
-    railEdgesZ: [3.62, 4.66],
-    treadMat,
-    riserMat,
-    nosingMat,
-    stringerMat,
-    railMat,
-    balusterMat,
+    xFrom: 0.68, xTo: -1.8, yFrom: podestaY, yTo: lowerY, zCenter: 4.14, width: 1.18, steps: 8, pitY,
+    railEdgesZ: [3.62, 4.66], treadMat, riserMat, nosingMat, stringerMat, railMat, balusterMat,
   });
 }

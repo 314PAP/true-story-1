@@ -1,4 +1,4 @@
-import type { CharacterId, Lang } from './types';
+import type { CharacterId, Lang, StepId } from './types';
 
 export interface CharacterMeta {
   id: CharacterId;
@@ -25,85 +25,111 @@ export const QUOTES: QuoteBank = {
   stepStart: {
     cs: [
       'Jdeme na věc, v klidu a přesně.',
-      'Kachna na plac, prach bude lítat!',
-      'Změř dvakrát, řízni jednou.',
+      'Kachna na plac, sousedi si dneska dají špunty!',
+      'Změř dvakrát, řízni jednou — a ne naopak, Jiříku!',
     ],
     en: [
       'Let us roll, calm and precise.',
       'Bring out the Kachna grinder!',
-      'Measure twice, cut once.',
+      'Measure twice, cut once!',
     ],
   },
   goodSeam: {
     cs: [
-      'Perry: Ten spoj sedí jak ulitý!',
-      'Jiřík: Listerka zpívá jak po másle!',
-      'Juve: To je čistá práce, Pipape!',
+      'Perry: Ten spoj sedí jak ulitý, ani lupa by ho nenašla!',
+      'Jiřík: Listerka zpívá líp než rádio na stavbě!',
+      'Juve: Čistší svar jsem neviděl od roku dva tisíce pět!',
+      'Perry: Tohle kdyby viděl inspektor, tak nám dá ještě prémie.',
     ],
     en: [
       'Perry: That seam fits like a glove!',
-      'Jiřík: The Lister welder sings smoothly!',
-      'Juve: Clean craftsmanship, Pipap!',
+      'Jiřík: The Lister welder sings better than the radio!',
+      'Juve: Cleanest weld I have seen in years!',
+      'Perry: Even a strict inspector would clap at that.',
     ],
   },
   afterGrind: {
     cs: [
-      'Perry: Krásně vybroušeno, podklad je jak zrcadlo!',
-      'Jiřík: Kachna jela jak po másle, můžeme vysávat!',
+      'Perry: Krásně vybroušeno, hladké jak dětská prdelka!',
+      'Jiřík: Kachna to vzala bez milosti, jdeme vysávat!',
+      'Juve: Prach už si dělá vlastní mrak, rychle s vysavačem!',
+      'Perry: Jestli tohle není rovina, tak už nevěřím vodováze.',
     ],
     en: [
-      'Perry: Smoothly ground, the subfloor is ready!',
-      'Jiřík: Kachna ran smoothly, time to vacuum!',
+      'Perry: Smoothly ground, ready to shine!',
+      'Jiřík: Kachna tore right through, time to vacuum!',
+      'Juve: Dust is building its own cloud, grab the vac!',
+      'Perry: Flat enough to play marbles on.',
     ],
   },
   afterVacuum: {
     cs: [
-      'Juve: Ani smítko prachu, čistota jak v obýváku!',
+      'Juve: Ani smítko prachu — mohli bychom tu prostřít nedělní oběd!',
       'Perry: Vysáto dočista, jde se penetrovat!',
+      'Jiřík: Vysavač to přežil, i když se z něj na chvíli zakouřilo.',
+      'Juve: Čistota jak v lékárně, dobrá práce, Pipape!',
     ],
     en: [
       'Juve: Not a speck of dust left!',
       'Perry: Vacuumed spotless, ready for primer!',
+      'Jiřík: The vacuum survived — barely!',
+      'Juve: Clean as a whistle, nice work Pipap!',
     ],
   },
   afterPrimer: {
     cs: [
-      'Jiřík: Penetrace pěkně sedí, podklad je ready!',
-      'Pepa: Super, teď můžeme nařezat a položit pásy!',
+      'Jiřík: Penetrace pěkně sedí, podklad pije jak po noční šichtě!',
+      'Perry: Super, jen si nikdo nešlápněte do rohu, ať tam nemáme boty.',
+      'Juve: Teď můžeme nařezat a rozložit všechny pásy!',
+      'Jiřík: Voní to tady jak po velký rekonstrukci.',
     ],
     en: [
-      'Jiřík: Primer dried evenly, subfloor is ready!',
-      'Pepa: Great, time to cut and lay the strips!',
+      'Jiřík: Primer dried evenly, subfloor drinks it up!',
+      'Perry: Great, just nobody step in the wet corner!',
+      'Juve: Time to cut and lay all the strips!',
+      'Jiřík: Smells like real craftsmanship now.',
     ],
   },
   afterLayout: {
     cs: [
-      'Pepa: 4 pásy před výtahy a 4 v chodbičkách sedí přesně!',
-      'Juve: Skvěle rozloženo, skoro žádný odpad!',
+      'Perry: 4 pásy před výtahy a 4 v chodbičkách sedí na milimetr!',
+      'Juve: Skvěle rozloženo, skoro žádný odpad — majitel by měl radost!',
+      'Jiřík: Konečně to začíná vypadat jako pořádná chodba.',
+      'Perry: Přeložit půlky a jedem lepidlo!',
     ],
     en: [
-      'Pepa: 4 strips by the lifts and 4 in the wings fit cleanly!',
+      'Perry: 4 strips by the lifts and 4 in the wings fit cleanly!',
       'Juve: Nice layout, barely any waste!',
+      'Jiřík: Finally looks like a proper corridor.',
+      'Perry: Fold back the halves and glue away!',
     ],
   },
   afterGlue: {
     cs: [
-      'Perry: Obě půlky jsou přeložené a natřené, stačí vyválcovat!',
-      'Jiřík: Lepidlo drží rovnoměrně po celé chodbě!',
+      'Perry: Obě půlky jsou přeložené a natřené — teď už jen vyválcovat!',
+      'Jiřík: Lepidlo drží rovnoměrně… i na mých kalhotách!',
+      'Juve: Rychle než to přischne, žádný dlouhý pauzy na kafe!',
+      'Perry: Takhle natřenou chodbu by nám záviděla půlka města.',
     ],
     en: [
       'Perry: Both folded halves are glued, ready to roll out!',
-      'Jiřík: Glue spread evenly across the whole corridor!',
+      'Jiřík: Glue spreads evenly… mostly on my pants too!',
+      'Juve: Fast before it dries, no long coffee breaks!',
+      'Perry: Half the town would envy this glue job.',
     ],
   },
   afterSkirting: {
     cs: [
       'Juve: Sokly nalepené rovně jak podle pravítka!',
       'Perry: Čistě zaříznuto a přilepeno, hotová nádhera!',
+      'Jiřík: Konec, balíme! Nebo ještě jednou zkontrolujem rohy?',
+      'Juve: Ani milimetr škvíry — to je podpis mistra podlaháře!',
     ],
     en: [
       'Juve: Skirting glued straight as a ruler!',
       'Perry: Cleanly cut and glued, looks sharp!',
+      'Jiřík: All done, pack it up!',
+      'Juve: Not a millimeter gap — master floorer signature!',
     ],
   },
   pokornyCall: {
@@ -122,8 +148,8 @@ export const QUOTES: QuoteBank = {
   },
   wasteWarn: {
     cs: [
-      'Jiřík: Pozor na odřezky, ať neztratíme materiál!',
-      'Juve: Zkus otočit pásy, ušetříme metry.',
+      'Jiřík: Pozor na odřezky, ať z toho není konfety!',
+      'Juve: Zkus otočit pásy, ušetříme metry i nervy.',
     ],
     en: [
       'Jiřík: Watch the offcuts so we do not waste vinyl!',
@@ -155,40 +181,40 @@ export const QUOTES: QuoteBank = {
     en: ['Pipap: Found my lost crystal in the grass by the caravan! Luck for the whole day!'],
   },
   pepaTip: {
-    cs: ['Pepa: Tip od kámoše — najezdi na kačákách hladce bez narážení, schody ale běhej po svých!'],
-    en: ['Pepa: Buddy tip — glide smoothly on knee-rollers, but run stairs on your feet!'],
+    cs: ['Tip na závod: najezdi na kačákách hladce bez narážení, schody ale běhej po svých!'],
+    en: ['Race tip: glide smoothly on knee-rollers, but run stairs on your feet!'],
   },
 };
 
+const recentQuotes: string[] = [];
+
 export function pickQuote(category: keyof typeof QUOTES, lang: Lang, seed?: number): string {
   const bank = QUOTES[category]?.[lang] ?? QUOTES.stepStart[lang];
-  const idx = seed !== undefined ? Math.abs(seed) % bank.length : Math.floor(Math.random() * bank.length);
-  return bank[idx];
+  if (seed !== undefined) return bank[Math.abs(seed) % bank.length];
+  const fresh = bank.filter((q) => !recentQuotes.includes(q));
+  const pool = fresh.length > 0 ? fresh : bank;
+  const chosen = pool[Math.floor(Math.random() * pool.length)];
+  recentQuotes.push(chosen);
+  if (recentQuotes.length > 5) recentQuotes.shift();
+  return chosen;
 }
 
-export function pickStepQuote(step: import('./types').StepId, lang: Lang, seed?: number): string {
+export function pickStepQuote(step: StepId, lang: Lang, seed?: number): string {
   switch (step) {
-    case 'grind':
-      return pickQuote('afterGrind', lang, seed);
-    case 'vacuum':
-      return pickQuote('afterVacuum', lang, seed);
-    case 'primer':
-      return pickQuote('afterPrimer', lang, seed);
-    case 'layout':
-      return pickQuote('afterLayout', lang, seed);
+    case 'grind': return pickQuote('afterGrind', lang, seed);
+    case 'vacuum': return pickQuote('afterVacuum', lang, seed);
+    case 'primer': return pickQuote('afterPrimer', lang, seed);
+    case 'layout': return pickQuote('afterLayout', lang, seed);
     case 'glue1':
-    case 'glue2':
-      return pickQuote('afterGlue', lang, seed);
-    case 'weld':
-      return pickQuote('goodSeam', lang, seed);
-    case 'skirting':
-      return pickQuote('afterSkirting', lang, seed);
+    case 'glue2': return pickQuote('afterGlue', lang, seed);
+    case 'weld': return pickQuote('goodSeam', lang, seed);
+    case 'skirting': return pickQuote('afterSkirting', lang, seed);
   }
 }
 
 export function getStorySummary(lang: Lang): string {
   if (lang === 'en') {
-    return 'Pipap (blond dreads, orange workwear) works with bald buddies Perry and Juve, Jiřík, and friend Pepa (brown dreads). Short, stocky, black-haired Mr. Pokorný keeps delaying pay and holds the Lister welder. On his third chance Pokorný struck out into the "noPokorný" folder — and 15 years later a neighbor recognized the exact same number. Any resemblance is purely coincidental.';
+    return 'Pipap (blond dreads, orange workwear) works with short-haired buddies Perry, Jiřík and Juve. Short, stocky, black-haired Mr. Pokorný keeps delaying pay and holds the Lister welder. On his third chance Pokorný struck out into the "noPokorný" folder — and 15 years later a neighbor recognized the exact same number. Any resemblance is purely coincidental.';
   }
-  return 'Pipap (blond dredy, oranžové oblečení) pracuje s plešatými pomocníky Perrym a Juvem, Jiříkem a kámošem Pepou (hnědé dredy). Malý, tlustý, černovlasý pan Pokorný sliboval peníze a držel listerku. Po třetí šanci utřel a skončil ve složce „nePokorný“ — po 15 letech ho podle stejného čísla poznal i soused. Jakákoli podobnost příběhu a jmen je čistě náhodná.';
+  return 'Pipap (blond dredy, oranžové oblečení) pracuje s krátkovlasými kolegy Perrym, Jiříkem a Juvem. Malý, tlustý, černovlasý pan Pokorný sliboval peníze a držel listerku. Po třetí šanci utřel a skončil ve složce „nePokorný“ — po 15 letech ho podle stejného čísla poznal i soused. Jakákoli podobnost příběhu a jmen je čistě náhodná.';
 }

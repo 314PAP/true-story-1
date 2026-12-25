@@ -224,4 +224,17 @@ export const CS = {
   beerNightHint: 'A / D nebo šipky = rovnováha · Mezerník = odmítnout pivo · W = voda',
   beerNightWinTitle: 'Pipap drží! Pokorný odpadl!',
   beerNightWinBody: 'Agresivní tlačení do piva nefungovalo — Pipap zůstal pevný na nohou a Pokorný utřel i u baru.',
+  // Navazující patra + vedlejší byty bokem
+  sideJobsTitle: 'Vedlejší byty bokem (kdykoli mezi patry)',
+  sideJobsHint: 'Potřebuješ přivydělat na nářadí nebo si odpočinout od paneláku? Odběhni si udělat byt bokem!',
+  towerMainTitle: 'Hlavní zakázka: Panelák (16 pater)',
+  towerContinueBtn: 'Pokračovat: Patro',
+  towerCompletedBadge: 'Celý věžák 16/16 hotový ✓',
+  floorDoneTitle: 'Patro hotové!',
+  floorDoneSub: 'Zakázka pokračuje v dalším patře (dokončí se až po 16. patře).',
+  takeSideJobBtn: 'Byt bokem / Menu',
+  lvlAtticTitle: 'Podkrovní byt 3+kk (bokem)',
+  lvlAtticDesc: 'Teplé béžové PVC, složitější L-chodba. Rychlá bokovka na přivýdělek.',
+  lvlOfficeTitle: 'Kancelář správce (bokem)',
+  lvlOfficeDesc: 'Tmavé zátěžové PVC, rovná plocha 7 × 4,2 m s ostrými spoji.',
 };

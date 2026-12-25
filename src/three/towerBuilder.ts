@@ -122,52 +122,82 @@ export function buildTowerSketchStructure(
   const frameMat = track(new THREE.MeshStandardMaterial({ color: 0x2a3138, roughness: 0.4, metalness: 0.65 }));
   const capMat = track(new THREE.MeshStandardMaterial({ color: 0x35404b, roughness: 0.5, metalness: 0.3 }));
 
+  // --- ARCHITECTURAL DIORAMA PLINTH ---
+  const plinthMat = track(new THREE.MeshStandardMaterial({ color: 0x161d24, roughness: 0.72, metalness: 0.25 }));
+  const plinthTrimMat = track(new THREE.MeshStandardMaterial({ color: 0x3b4856, roughness: 0.45, metalness: 0.55 }));
+  const plinth = new THREE.Mesh(track(new THREE.BoxGeometry(8.9, 0.24, 10.7)), plinthMat);
+  plinth.position.set(0, -0.26, 0.96);
+  plinth.receiveShadow = true;
+  root.add(plinth);
+  const plinthBevel = new THREE.Mesh(track(new THREE.BoxGeometry(9.02, 0.06, 10.82)), plinthTrimMat);
+  plinthBevel.position.set(0, -0.17, 0.96);
+  root.add(plinthBevel);
+
   // --- TOP WALL (z = -2.1): two apartments side by side with clear cutaway "BYT | BYT" bays ---
   const topWall = new THREE.Mesh(track(new THREE.BoxGeometry(8.4, 2.42, 0.2)), wallMat);
   topWall.position.set(0, 1.21, -2.2);
   topWall.receiveShadow = true;
+  topWall.castShadow = true;
   root.add(topWall);
   const topTrim = new THREE.Mesh(track(new THREE.BoxGeometry(8.5, 0.08, 0.26)), frameMat);
   topTrim.position.set(0, 2.45, -2.2);
   root.add(topTrim);
 
-  // Subtle vertical seam flush on front of wall separating Apt 1 & Apt 2
-  const frontSeam = new THREE.Mesh(track(new THREE.BoxGeometry(0.1, 2.42, 0.06)), frameMat);
+  // Subtle vertical pilaster seam on front of wall separating Apt 1 & Apt 2
+  const frontSeam = new THREE.Mesh(track(new THREE.BoxGeometry(0.14, 2.42, 0.08)), frameMat);
   frontSeam.position.set(0, 1.21, -2.09);
   root.add(frontSeam);
+  [-4.02, 4.02].forEach((px) => {
+    const pilaster = new THREE.Mesh(track(new THREE.BoxGeometry(0.16, 2.28, 0.16)), frameMat);
+    pilaster.position.set(px, 1.14, -2.08);
+    root.add(pilaster);
+  });
 
-  // Cutaway floor slab & vertical partition strictly BEHIND top wall so "Byt | Byt" reads cleanly from above
-  const aptSlab = new THREE.Mesh(
-    track(new THREE.BoxGeometry(8.4, 0.14, 1.9)),
-    track(new THREE.MeshStandardMaterial({ color: 0x333e4a, roughness: 0.85 }))
-  );
+  // Cutaway furnished apartment slabs strictly BEHIND top wall so "BYT 1 | BYT 2" reads richly from above
+  const oakBayMat = track(new THREE.MeshStandardMaterial({ map: pack.woodOak, roughness: 0.56, metalness: 0.04 }));
+  const aptSlab = new THREE.Mesh(track(new THREE.BoxGeometry(8.4, 0.14, 1.9)), oakBayMat);
   aptSlab.position.set(0, 0.07, -3.25);
+  aptSlab.receiveShadow = true;
   root.add(aptSlab);
-  const aptBackBorder = new THREE.Mesh(track(new THREE.BoxGeometry(8.5, 0.36, 0.14)), frameMat);
-  aptBackBorder.position.set(0, 0.22, -4.18);
+  const aptBackBorder = new THREE.Mesh(track(new THREE.BoxGeometry(8.5, 0.42, 0.14)), frameMat);
+  aptBackBorder.position.set(0, 0.24, -4.18);
   root.add(aptBackBorder);
-  const midDivider = new THREE.Mesh(track(new THREE.BoxGeometry(0.14, 0.45, 1.88)), frameMat);
-  midDivider.position.set(0, 0.26, -3.25);
+  const midDivider = new THREE.Mesh(track(new THREE.BoxGeometry(0.16, 0.54, 1.88)), wallMat);
+  midDivider.position.set(0, 0.3, -3.25);
   root.add(midDivider);
+
+  // Cozy miniature furniture & rugs inside the two cutaway apartments
+  const sofaMat = track(new THREE.MeshStandardMaterial({ color: 0x4b6a82, roughness: 0.85 }));
+  const cabinetMat = track(new THREE.MeshStandardMaterial({ color: 0xd8cec0, roughness: 0.6 }));
+  const rugColors = [0xa84f3b, 0x2f7d73];
+  [-2.05, 2.05].forEach((bx, idx) => {
+    const rug = new THREE.Mesh(track(new THREE.BoxGeometry(2.1, 0.02, 1.05)), track(new THREE.MeshStandardMaterial({ color: rugColors[idx], roughness: 0.95 })));
+    rug.position.set(bx, 0.15, -3.25);
+    root.add(rug);
+    const sofa = new THREE.Mesh(track(new THREE.BoxGeometry(1.35, 0.36, 0.52)), sofaMat);
+    sofa.position.set(bx + (idx === 0 ? -0.95 : 0.95), 0.32, -3.72);
+    sofa.castShadow = true;
+    root.add(sofa);
+    const counter = new THREE.Mesh(track(new THREE.BoxGeometry(1.1, 0.42, 0.42)), cabinetMat);
+    counter.position.set(bx + (idx === 0 ? 1.15 : -1.15), 0.35, -3.82);
+    root.add(counter);
+    const tex = track(makePlaqueTexture(`BYT ${idx + 1}`, '#7a8a9a', '#1b242e', '#d6e2ec', 160));
+    const sign = new THREE.Mesh(track(new THREE.PlaneGeometry(1.25, 0.4)), track(new THREE.MeshBasicMaterial({ map: tex })));
+    sign.rotation.x = -Math.PI / 2;
+    sign.position.set(bx, 0.165, -3.25);
+    root.add(sign);
+  });
 
   // Top apartment doors matching sketch positions (left centered-left, right slightly toward right)
   addApartmentDoor(root, track, -2.25, -2.1, 0, 'BYT 1', 0x7e5536);
   addApartmentDoor(root, track, 2.15, -2.1, 0, 'BYT 2', 0x6f4a31);
-
-  // Top apartment room labels visible inside the two bays behind the cutaway wall
-  [-2.05, 2.05].forEach((bx) => {
-    const tex = track(makePlaqueTexture('BYT', '#7a8a9a', '#1b242e', '#d6e2ec', 160));
-    const sign = new THREE.Mesh(track(new THREE.PlaneGeometry(1.5, 0.5)), track(new THREE.MeshBasicMaterial({ map: tex })));
-    sign.rotation.x = -Math.PI / 2;
-    sign.position.set(bx, 0.16, -3.35);
-    root.add(sign);
-  });
 
   // --- OUTER SIDE WALLS (x = -4.0 and x = +4.0, cutaway height 2.15m) with trims & side apartment doors ---
   [-4.1, 4.1].forEach((wx) => {
     const sideWall = new THREE.Mesh(track(new THREE.BoxGeometry(0.2, 2.15, 8.5)), wallMat);
     sideWall.position.set(wx, 1.075, 2.05);
     sideWall.receiveShadow = true;
+    sideWall.castShadow = true;
     root.add(sideWall);
     const sideTrim = new THREE.Mesh(track(new THREE.BoxGeometry(0.25, 0.08, 8.55)), frameMat);
     sideTrim.position.set(wx, 2.18, 2.05);
@@ -200,7 +230,7 @@ export function buildTowerSketchStructure(
   root.add(extTop);
   // Warm ceiling sconce glow strips along top wall
   [-1.05, 1.05].forEach((lx) => {
-    const fixture = new THREE.Mesh(track(new THREE.BoxGeometry(0.68, 0.08, 0.12)), track(new THREE.MeshStandardMaterial({ color: 0xfff3d4, emissive: 0xffdf9a, emissiveIntensity: 0.65, roughness: 0.2 })));
+    const fixture = new THREE.Mesh(track(new THREE.BoxGeometry(0.68, 0.08, 0.12)), track(new THREE.MeshStandardMaterial({ color: 0xfff3d4, emissive: 0xffdf9a, emissiveIntensity: 0.72, roughness: 0.2 })));
     fixture.position.set(lx, 2.28, -2.05);
     root.add(fixture);
   });
@@ -217,7 +247,14 @@ export function buildTowerSketchStructure(
   elevCap.position.set(0, 0.96, 2.8);
   root.add(elevCap);
 
-  // Two elevators side by side with bold door jambs + stainless doors on the -Z face (facing 8×4.2 hall)
+  // Stainless handrail guards along lift flank corners
+  [-2.52, 2.52].forEach((gx) => {
+    const rail = new THREE.Mesh(track(new THREE.BoxGeometry(0.06, 0.06, 1.38)), track(new THREE.MeshStandardMaterial({ color: 0xbec8d2, roughness: 0.26, metalness: 0.85 })));
+    rail.position.set(gx, 0.62, 2.8);
+    root.add(rail);
+  });
+
+  // Two elevators side by side with bold door jambs + stainless bi-parting doors on the -Z face
   [-1.2, 1.05].forEach((ex, i) => {
     const shaftHole = new THREE.Mesh(
       track(new THREE.BoxGeometry(1.5, 0.06, 0.96)),
@@ -226,7 +263,6 @@ export function buildTowerSketchStructure(
     shaftHole.position.set(ex, 1.01, 2.82);
     root.add(shaftHole);
 
-    // Bold door jamb frame sitting prominently on top edge of elevator block (matching sketch hatches)
     const frame = new THREE.Mesh(track(new THREE.BoxGeometry(1.52, 0.96, 0.18)), frameMat);
     frame.position.set(ex, 0.48, 2.1);
     root.add(frame);
@@ -236,9 +272,16 @@ export function buildTowerSketchStructure(
     );
     topLintel.position.set(ex, 1.02, 2.1);
     root.add(topLintel);
+    // Floor indicator LED strip mounted in lintel
+    const indLed = new THREE.Mesh(track(new THREE.BoxGeometry(0.28, 0.045, 0.02)), track(new THREE.MeshBasicMaterial({ color: 0xf5a623 })));
+    indLed.position.set(ex, 1.02, 1.97);
+    root.add(indLed);
     const door = new THREE.Mesh(track(new THREE.BoxGeometry(1.32, 0.88, 0.06)), elevMat);
     door.position.set(ex, 0.44, 2.04);
     root.add(door);
+    const doorGap = new THREE.Mesh(track(new THREE.BoxGeometry(0.022, 0.86, 0.015)), frameMat);
+    doorGap.position.set(ex, 0.44, 2.005);
+    root.add(doorGap);
     const sill = new THREE.Mesh(
       track(new THREE.BoxGeometry(1.48, 0.04, 0.28)),
       track(new THREE.MeshStandardMaterial({ color: 0xc8d2dc, roughness: 0.28, metalness: 0.82 }))
@@ -261,4 +304,7 @@ export function buildTowerSketchStructure(
 
   // --- CLOSED DOG-LEG STAIRWELL BEHIND ELEVATORS (z = 3.5..6.14, x = -2.5..+2.5) ---
   buildTowerStairwell(root, wallMat, frameMat, capMat, track, makePlaqueTexture);
+  const stairLight = new THREE.PointLight(0xffe1a8, 0.95, 6.8, 1.5);
+  stairLight.position.set(0.35, 2.1, 4.9);
+  root.add(stairLight);
 }

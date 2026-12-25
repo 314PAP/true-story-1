@@ -26,62 +26,73 @@ export function getCrewStressLevel(floorNumber: number, callCount: number, isBos
 const STRESS_QUOTES: Record<CrewStressLevel, Record<Lang, string[]>> = {
   calm: {
     cs: [
-      'Perry: Měřím rohy, zatím to jde hladce jak po másle.',
-      'Jiřík: Nosím materiál, pěkně nám to odsýpá.',
-      'Juve: Kontroluju spoje a lišty, tady bude radost chodit.',
+      'Perry: Měřím rohy, zatím to jde hladce jak ranní káva.',
+      'Jiřík: Nosím materiál, aspoň nemusím dneska do fitka.',
+      'Juve: Kontroluju spoje a lišty, sousedky už koukají z kukátka.',
+      'Perry: Jestli to takhle půjde dál, stihnem to před večeří!',
     ],
     en: [
       'Perry: Measuring the corners, smooth work so far.',
-      'Jiřík: Hauling material, making great progress.',
-      'Juve: Checking edges and seams, looks spotless.',
+      'Jiřík: Hauling material — free gym workout today.',
+      'Juve: Checking edges, neighbors are peeking already.',
+      'Perry: At this pace we finish before dinner!',
     ],
   },
   worried: {
     cs: [
       'Perry: Hele, Pokorný už zase zdržuje… snad nám to proplatí včas.',
-      'Jiřík: Nevím kluci, něco se mi na tom jeho tónu nezdá.',
-      'Juve: Zatím makám, ale radši si všechno píšu bokem.',
+      'Jiřík: Nevím kluci, zní jak člověk, co má „peněženku v druhých kalhotách“.',
+      'Juve: Zatím makám, ale radši si každý metr fotím do mobilu.',
+      'Perry: Prý „pošlu v pátek“. Jen zapomněl říct který rok.',
     ],
     en: [
       'Perry: Pokorný is stalling again… hope he pays on time.',
-      'Jiřík: Not sure guys, something feels off about his tone.',
-      'Juve: Still working, though I am noting every meter down.',
+      'Jiřík: Sounds like the "wallet in my other pants" type.',
+      'Juve: Still working, snapping photos of every meter.',
+      'Perry: He said "sending Friday" — forgot which year.',
     ],
   },
   stressed: {
     cs: [
       'Perry: Už mi cuká oko… fakt zaplatí za všechny ty patra?',
-      'Jiřík: S každým hovorem je horší! Není tohle další slibotech?',
-      'Juve: Jestli zas řekne „zítra“, tak mu ten metr hodím před výtah!',
+      'Jiřík: S každým hovorem je horší! Zase slibotech jak ze učebnice!',
+      'Juve: Jestli zas řekne „zítra“, tak mu ten metr zapíšu na čelo!',
+      'Perry: Kdyby nám platil ve výmluvách, už jsme milionáři.',
     ],
     en: [
       'Perry: My eye is twitching… will he really pay for all these floors?',
-      'Jiřík: Every call gets worse! Is this another empty promise?',
-      'Juve: If he says "tomorrow" one more time, I will lose it!',
+      'Jiřík: Every call gets worse! Classic empty promises!',
+      'Juve: If he says "tomorrow" again, I will lose it!',
+      'Perry: If excuses were money, we would be rich.',
     ],
   },
   panicked: {
     cs: [
       'Jiřík: Já na to nemám nervy, Pipape! Co když nám Pokorný nezaplatí ani korunu?!',
       'Perry: Mám pocit, že děláme zadarmo! Moje záda i účet hoří!',
-      'Juve: Ruce se mi klepou… dodělejme to rychle a do složky nePokorný s ním!',
+      'Juve: Ruce se mi klepou… dodělejme to a rovnou s ním do složky nePokorný!',
+      'Jiřík: Vždyť já mu snad radši sám přestanu zvedat telefon!',
     ],
     en: [
       'Jiřík: My nerves are shot, Pipap! What if Pokorný pays us nothing?!',
       'Perry: Feels like we are working for free! My back and wallet hurt!',
       'Juve: My hands are shaking… finish fast and drop him into noPokorný!',
+      'Jiřík: I am one call away from muting his number forever!',
     ],
   },
 };
 
-export function pickCrewStressQuote(
-  level: CrewStressLevel,
-  lang: Lang,
-  seed?: number
-): string {
+const recentStressQuotes: string[] = [];
+
+export function pickCrewStressQuote(level: CrewStressLevel, lang: Lang, seed?: number): string {
   const bank = STRESS_QUOTES[level][lang];
-  const idx = seed !== undefined ? Math.abs(seed) % bank.length : Math.floor(Math.random() * bank.length);
-  return bank[idx];
+  if (seed !== undefined) return bank[Math.abs(seed) % bank.length];
+  const fresh = bank.filter((q) => !recentStressQuotes.includes(q));
+  const pool = fresh.length > 0 ? fresh : bank;
+  const chosen = pool[Math.floor(Math.random() * pool.length)];
+  recentStressQuotes.push(chosen);
+  if (recentStressQuotes.length > 4) recentStressQuotes.shift();
+  return chosen;
 }
 
 export function getCrewTaskLabel(id: CrewWorkerId, step: StepId, lang: Lang): string {

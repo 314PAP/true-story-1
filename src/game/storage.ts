@@ -30,6 +30,8 @@ export const DEFAULT_SAVE: SaveData = {
   crystalFoundDate: '',
   totalJobs: 0,
   hasNepokornyFolder: false,
+  towerProgressFloor: 1,
+  towerCompleted: false,
 };
 
 function safeRead<T>(key: string, fallback: T): T {
@@ -62,6 +64,8 @@ export function loadSave(): SaveData {
     upgrades: { ...DEFAULT_SAVE.upgrades, ...(raw.upgrades ?? {}) },
     bestScores: raw.bestScores ?? {},
     badges: Array.isArray(raw.badges) ? raw.badges : [],
+    towerProgressFloor: Math.max(1, Math.min(16, Number(raw.towerProgressFloor) || 1)),
+    towerCompleted: Boolean(raw.towerCompleted),
   };
 }
 
@@ -81,7 +85,7 @@ function seedLocalLeaderboard(): LeaderboardEntry[] {
     { id: 'seed2', playerName: 'Perry', score: 5680, mode: 'overall', dateKey: today, weekKey: week, levelId: 'tower_u', source: 'local' },
     { id: 'seed3', playerName: 'Jiřík', score: 5210, mode: 'weekly', dateKey: today, weekKey: week, levelId: 'couple_loft', source: 'local' },
     { id: 'seed4', playerName: 'Juve', score: 4890, mode: 'daily', dateKey: today, weekKey: week, levelId: `daily_${today}`, source: 'local' },
-    { id: 'seed5', playerName: 'Pepa', score: 2540, mode: 'kacaky', dateKey: today, weekKey: week, timeSec: 18.4, source: 'local' },
+    { id: 'seed5', playerName: 'Juve', score: 2540, mode: 'kacaky', dateKey: today, weekKey: week, timeSec: 18.4, source: 'local' },
     { id: 'seed6', playerName: 'Pipap', score: 2380, mode: 'stairs', dateKey: today, weekKey: week, timeSec: 21.8, source: 'local' },
   ];
 }

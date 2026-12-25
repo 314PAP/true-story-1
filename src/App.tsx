@@ -229,6 +229,7 @@ export default function App() {
       const newBadges = evaluateNewBadges({ existing: save.badges, seamAccuracy: calc.seamAccuracy, wastePct: calc.wastePct, timeSec: totalTimeSec, parTimeSec: activeLevel.parTimeSec, pokornyDefeated, dailyStreak: nextStreak, crystalFound: hasCrystal });
       const prevBest = save.bestScores[activeLevel.id] ?? 0;
       const lvlIdx = CAMPAIGN_LEVELS.findIndex((l) => l.id === activeLevel.id);
+      const curFloor = activeLevel.towerFloor ?? (pokornyDefeated ? TOWER_FLOOR_COUNT : undefined);
 
       setSave((s) => ({
         ...s, coins: s.coins + calc.earnedCoins, totalJobs: s.totalJobs + 1,
@@ -237,11 +238,13 @@ export default function App() {
         badges: Array.from(new Set([...s.badges, ...newBadges])),
         dailyStreak: nextStreak, lastDailyComplete: mode === 'daily' ? today : s.lastDailyComplete,
         hasNepokornyFolder: s.hasNepokornyFolder || pokornyDefeated,
+        towerProgressFloor: curFloor ? Math.max(s.towerProgressFloor, Math.min(TOWER_FLOOR_COUNT, curFloor + (curFloor < TOWER_FLOOR_COUNT ? 1 : 0))) : s.towerProgressFloor,
+        towerCompleted: s.towerCompleted || pokornyDefeated,
       }));
       setRunResult({
         mode, levelId: activeLevel.id, score: calc.score, basePoints: calc.basePoints, wastePct: calc.wastePct, seamAccuracy: calc.seamAccuracy,
         timeSec: Number(totalTimeSec.toFixed(1)), comboMax: bestCombo, pokornyDefeated, earnedCoins: calc.earnedCoins, newBadges,
-        isNewBest: calc.score > prevBest, evidenceCollected: evidenceCount,
+        isNewBest: calc.score > prevBest, evidenceCollected: evidenceCount, towerFloor: curFloor, towerCompleted: pokornyDefeated,
       });
       soundEngine.playVictory();
       if (pokornyDefeated) { showToast(pickQuote('bossWin', lang)); setShowFinale(true); }
@@ -382,6 +385,7 @@ export default function App() {
             onTogglePause={() => setPaused((p) => !p)} onChoosePokorny={handleChoosePokorny}
             onRollFloor={handleRollFloor} onWeldLockChange={(v) => { weldLockRef.current = v; }}
             onStepProgress={setStepProgress} onStepComplete={handleStepComplete}
+            onMishapResolved={(q, bonus) => { setSave((s) => ({ ...s, coins: s.coins + bonus })); showToast(`${q} (+${bonus})`); }}
             onBurst={() => { burstTriggerRef.current += 1; }} onRaceFinish={handleRaceFinish}
             onRestart={() => (isJobMode ? startJob(activeLevel, mode) : startRace(mode as 'kacaky' | 'kacaky2p' | 'stairs'))}
             onMenu={() => { setPaused(false); setScreen('menu'); }}
@@ -400,6 +404,7 @@ export default function App() {
             onNameSaved={(n) => setSave((s) => ({ ...s, playerName: n }))}
             onReplayFinale={runResult.pokornyDefeated ? () => setShowFinale(true) : undefined}
             onNextFloor={activeLevel.towerFloor && activeLevel.towerFloor < TOWER_FLOOR_COUNT ? () => startJob(buildTowerFloorLevel(activeLevel.towerFloor! + 1), 'job') : undefined}
+            onSideJobs={() => setScreen('modes')}
             onRestart={() => (isJobMode ? startJob(activeLevel, mode) : startRace(mode as 'kacaky' | 'kacaky2p' | 'stairs'))}
             onMenu={() => setScreen('menu')}
           />

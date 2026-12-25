@@ -12,6 +12,7 @@ interface ResultModalProps {
   onNameSaved: (name: string) => void;
   onReplayFinale?: () => void;
   onNextFloor?: () => void;
+  onSideJobs?: () => void;
   onRestart: () => void;
   onMenu: () => void;
 }
@@ -23,6 +24,7 @@ export function ResultModal({
   onNameSaved,
   onReplayFinale,
   onNextFloor,
+  onSideJobs,
   onRestart,
   onMenu,
 }: ResultModalProps) {
@@ -78,6 +80,7 @@ export function ResultModal({
     }
   };
 
+  const isMidTowerFloor = Boolean(result.towerFloor && result.towerFloor < 16);
   const heading =
     result.winner2P === 1
       ? t(lang, 'resultP1Win')
@@ -85,15 +88,18 @@ export function ResultModal({
         ? t(lang, 'resultP2Win')
         : result.winner2P === 0
           ? t(lang, 'resultDraw')
-          : result.mode === 'job' || result.mode === 'daily'
-            ? t(lang, 'resultVictory')
-            : t(lang, 'resultRace');
+          : isMidTowerFloor
+            ? `${t(lang, 'floorLabel')} ${result.towerFloor}/16 — ${t(lang, 'floorDoneTitle')}`
+            : result.mode === 'job' || result.mode === 'daily'
+              ? t(lang, 'resultVictory')
+              : t(lang, 'resultRace');
 
   return (
     <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/72 p-4 text-[#f4f6f8]">
       <div className="w-full max-w-[500px] modal-scroll max-h-[94%] rounded-2xl border border-[#f5a623]/70 bg-[#1a222b] p-5 shadow-2xl flex flex-col gap-3">
         <div className="text-center">
           <h2 className="title-display text-[#f5a623]">{heading}</h2>
+          {isMidTowerFloor && <p className="mt-1 small-ui text-[#c2cdd8]">{t(lang, 'floorDoneSub')}</p>}
           <div className="mt-1 heading-ui tabular-nums text-[#2cb5a0]">
             {result.score} {t(lang, 'score')}
           </div>
@@ -177,13 +183,24 @@ export function ResultModal({
         )}
 
         {onNextFloor && (
-          <button
-            type="button"
-            onClick={onNextFloor}
-            className="touch-btn rounded-xl bg-[#2cb5a0] px-4 font-extrabold text-[#0f1419] body-ui"
-          >
-            <span>{t(lang, 'nextFloor')} →</span>
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={onNextFloor}
+              className="touch-btn flex-1 rounded-xl bg-[#2cb5a0] px-4 font-extrabold text-[#0f1419] body-ui"
+            >
+              <span>{t(lang, 'nextFloor')} ({(result.towerFloor ?? 1) + 1}/16) →</span>
+            </button>
+            {onSideJobs && (
+              <button
+                type="button"
+                onClick={onSideJobs}
+                className="touch-btn rounded-xl border border-[#f5a623]/60 bg-[#f5a623]/15 px-3 font-bold text-[#ffd27f] small-ui"
+              >
+                <span>{t(lang, 'takeSideJobBtn')}</span>
+              </button>
+            )}
+          </div>
         )}
 
         {/* Actions + Next Game link */}

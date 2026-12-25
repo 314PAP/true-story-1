@@ -25,17 +25,17 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Konfigurace GitHub Pages
         uses: actions/configure-pages@v5
 
       - name: Instalace závislostí
-        run: npm ci
+        run: npm install --no-audit --no-fund
 
       - name: Build aplikace
         env:
           VITE_FIREBASE_ANON_AUTH: "true"
+          VITE_BASE_PATH: "/true-story-1/"
         run: npm run build
 
       - name: Nahrání artefaktu

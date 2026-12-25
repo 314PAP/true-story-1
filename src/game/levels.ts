@@ -24,6 +24,8 @@ export const TOWER_LEVEL: LevelDef = {
   difficulty: 'normal',
   parTimeSec: 180,
   isTower: true,
+  towerFloor: 1,
+  callIntervalSec: 21,
   rewardCoins: 240,
   rooms: [
     { id: 'main', x: -4.0, z: -2.1, w: 8.0, d: 4.2 },
@@ -103,6 +105,51 @@ export const CAMPAIGN_LEVELS: LevelDef[] = [
     requiredStrips: 8,
     rollWidthM: 2.0,
     targetAreaM2: 45.6,
+  },
+];
+
+export const SIDE_APARTMENT_LEVELS: LevelDef[] = [
+  CAMPAIGN_LEVELS[0],
+  CAMPAIGN_LEVELS[1],
+  {
+    id: 'attic_flat',
+    customer: 'couple',
+    titleKey: 'lvlAtticTitle',
+    descKey: 'lvlAtticDesc',
+    material: 'pvc_warm',
+    difficulty: 'normal',
+    parTimeSec: 150,
+    rewardCoins: 210,
+    rooms: [
+      { id: 'living', x: -3.5, z: -2.0, w: 7.0, d: 3.8 },
+      { id: 'hall', x: -3.5, z: 1.8, w: 2.0, d: 2.8 },
+    ],
+    seams: [
+      { id: 'a1', x1: -1.5, z1: -2.0, x2: -1.5, z2: 1.8, kind: 'main' },
+      { id: 'a2', x1: 0.5, z1: -2.0, x2: 0.5, z2: 1.8, kind: 'main' },
+      { id: 'a3', x1: -3.5, z1: 1.8, x2: -1.5, z2: 1.8, kind: 'cross' },
+    ],
+    requiredStrips: 5,
+    rollWidthM: 2.0,
+    targetAreaM2: 32.2,
+  },
+  {
+    id: 'manager_office',
+    customer: 'manager',
+    titleKey: 'lvlOfficeTitle',
+    descKey: 'lvlOfficeDesc',
+    material: 'pvc_slate',
+    difficulty: 'hard',
+    parTimeSec: 165,
+    rewardCoins: 260,
+    rooms: [{ id: 'office', x: -3.5, z: -2.1, w: 7.0, d: 4.2 }],
+    seams: [
+      { id: 'o1', x1: -1.5, z1: -2.1, x2: -1.5, z2: 2.1, kind: 'main' },
+      { id: 'o2', x1: 0.5, z1: -2.1, x2: 0.5, z2: 2.1, kind: 'main' },
+    ],
+    requiredStrips: 4,
+    rollWidthM: 2.0,
+    targetAreaM2: 29.4,
   },
 ];
 

@@ -76,7 +76,7 @@ export function ThreeViewport(props: ThreeViewportProps) {
     const renderer = new THREE.WebGLRenderer({ antialias: !isSoftwareGl, powerPreference: 'high-performance', alpha: false });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.16;
     const baseDpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     renderer.setPixelRatio(baseDpr);
     renderer.shadowMap.enabled = !isSoftwareGl;
@@ -101,7 +101,7 @@ export function ThreeViewport(props: ThreeViewportProps) {
     camera.position.set(0, 5.8, 10.6);
 
     scene.add(new THREE.HemisphereLight(0xdcecff, 0x6b5b49, 1.05));
-    const keyLight = new THREE.DirectionalLight(0xfff1d6, 2.35);
+    const keyLight = new THREE.DirectionalLight(0xfff2da, 2.45);
     keyLight.position.set(7.5, 14.5, 9.5);
     if (!isSoftwareGl) {
       keyLight.castShadow = true;
@@ -113,10 +113,10 @@ export function ThreeViewport(props: ThreeViewportProps) {
       keyLight.shadow.bias = -0.0004; keyLight.shadow.normalBias = 0.02; keyLight.shadow.radius = 2.6;
     }
     scene.add(keyLight);
-    const rimLight = new THREE.DirectionalLight(0x7ac8f0, 0.85);
+    const rimLight = new THREE.DirectionalLight(0x7ac8f0, 0.88);
     rimLight.position.set(-8, 6.5, -9);
     scene.add(rimLight);
-    const corridorGlow = new THREE.PointLight(0xffe6b8, 1.35, 14, 1.4);
+    const corridorGlow = new THREE.PointLight(0xffe6b8, 1.48, 15, 1.4);
     corridorGlow.position.set(0, 3.6, -0.4);
     scene.add(corridorGlow);
 

@@ -122,7 +122,9 @@ export function MainMenu({
               <Play className="w-6 h-6 fill-current" />
               <span className="heading-ui">{t(lang, 'menuPlay')}</span>
             </div>
-            <span className="small-ui opacity-85">{t(lang, 'menuPlayDesc')}</span>
+            <span className="small-ui opacity-85">
+              {save.towerCompleted ? t(lang, 'towerCompletedBadge') : `${t(lang, 'floorLabel')} ${save.towerProgressFloor}/16 · ${t(lang, 'menuPlayDesc')}`}
+            </span>
           </button>
 
           <button
