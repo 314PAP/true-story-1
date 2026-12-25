@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { distance2D, getLevelSpawn, moveWithCollision } from '../game/worldNav';
 import { soundEngine } from '../game/audio';
-import { animateCharacterWalk } from './models';
+import { animateCharacterWalk, animateCharacterWeld } from './models';
 import { stepToToolKey, type StepToolKey } from './stepTools';
 import type { BuiltWorld } from './sceneBuilder';
 import type { JobHudState, LevelDef, StepId } from '../game/types';
@@ -66,11 +66,12 @@ export class JobWalkController {
     speedMult: number;
     moveMult?: number;
     paused: boolean;
+    lockMoveKeys?: boolean;
     onBurst: (x: number, y: number, z: number) => void;
     onHud: (state: JobHudState) => void;
     onAutoStepComplete: (step: StepId) => void;
   }): { px: number; pz: number; inActiveZone: boolean } {
-    const { world, level, step, dt, elapsed, joystick, speedMult, paused } = params;
+    const { world, level, step, dt, elapsed, joystick, speedMult, paused, lockMoveKeys } = params;
     const moveMult = params.moveMult ?? 1.0;
     if (level.id !== this.lastLevelId) {
       this.resetForLevel(level, world, step);
@@ -83,10 +84,12 @@ export class JobWalkController {
 
     let ix = joystick.x;
     let iz = joystick.z;
-    if (this.keys.has('a') || this.keys.has('arrowleft')) ix -= 1;
-    if (this.keys.has('d') || this.keys.has('arrowright')) ix += 1;
-    if (this.keys.has('w') || this.keys.has('arrowup')) iz -= 1;
-    if (this.keys.has('s') || this.keys.has('arrowdown')) iz += 1;
+    if (!lockMoveKeys) {
+      if (this.keys.has('a') || this.keys.has('arrowleft')) ix -= 1;
+      if (this.keys.has('d') || this.keys.has('arrowright')) ix += 1;
+      if (this.keys.has('w') || this.keys.has('arrowup')) iz -= 1;
+      if (this.keys.has('s') || this.keys.has('arrowdown')) iz += 1;
+    }
 
     const px0 = world.pipap.position.x;
     const pz0 = world.pipap.position.z;
@@ -127,7 +130,11 @@ export class JobWalkController {
       this.walkPhase += dt * 10.5;
     }
 
-    animateCharacterWalk(world.pipap, this.walkPhase, speedNorm);
+    if (step === 'weld') {
+      animateCharacterWeld(world.pipap, elapsed, this.walkPhase, speedNorm);
+    } else {
+      animateCharacterWalk(world.pipap, this.walkPhase, speedNorm);
+    }
 
     const px = world.pipap.position.x;
     const pz = world.pipap.position.z;
@@ -136,14 +143,17 @@ export class JobWalkController {
 
     // Show and follow the exact 3D tool matching the active step!
     const activeToolKey = stepToToolKey(step);
-    const fx = Math.sin(world.pipap.rotation.y + Math.PI) * 0.5;
-    const fz = Math.cos(world.pipap.rotation.y + Math.PI) * 0.5;
+    const yaw = world.pipap.rotation.y + Math.PI;
+    const forwardDist = step === 'weld' ? 0.62 : 0.5;
+    const rightOffset = step === 'weld' ? 0.24 : 0;
+    const fx = Math.sin(yaw) * forwardDist - Math.cos(yaw) * rightOffset;
+    const fz = Math.cos(yaw) * forwardDist + Math.sin(yaw) * rightOffset;
     (Object.entries(world.tools) as Array<[StepToolKey, THREE.Group]>).forEach(([k, g]) => {
       const isCur = k === activeToolKey;
       g.visible = isCur;
       if (isCur) {
-        g.position.set(px + fx, k === 'listerka' ? 0.08 : 0, pz + fz);
-        g.rotation.y = world.pipap.rotation.y + Math.PI;
+        g.position.set(px + fx, 0, pz + fz);
+        g.rotation.y = yaw;
       }
     });
 

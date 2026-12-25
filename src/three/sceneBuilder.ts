@@ -139,13 +139,13 @@ export function buildSceneWorld(
     (Object.values(tools) as THREE.Group[]).forEach((t) => { t.visible = false; });
   } else {
     const floorTex = getFloorTexture(pack, level.material);
-    const concMat = track(new THREE.MeshStandardMaterial({ map: pack.concrete, bumpMap: pack.concreteBump, bumpScale: 0.02, roughness: 0.88, color: 0xffffff }));
-    const pvcMat = track(new THREE.MeshStandardMaterial({ map: floorTex, bumpMap: pack.bumpFine, bumpScale: 0.012, roughness: 0.42, metalness: 0.05, color: 0xffffff }));
-    const wallMat = track(new THREE.MeshStandardMaterial({ map: pack.wallPlaster, roughness: 0.86, color: 0xffffff }));
-    const skirtMat = track(new THREE.MeshStandardMaterial({ color: 0x3b434d, roughness: 0.55, metalness: 0.1 }));
+    const concMat = track(new THREE.MeshStandardMaterial({ map: pack.concrete, bumpMap: pack.concreteBump, bumpScale: 0.025, roughness: 0.85, color: 0xf4f5f7 }));
+    const pvcMat = track(new THREE.MeshStandardMaterial({ map: floorTex, bumpMap: pack.bumpFine, bumpScale: 0.015, roughness: 0.34, metalness: 0.06, color: 0xffffff }));
+    const wallMat = track(new THREE.MeshStandardMaterial({ map: pack.wallPlaster, roughness: 0.82, color: 0xfdfcfa }));
+    const skirtMat = track(new THREE.MeshStandardMaterial({ color: 0x3b434d, roughness: 0.48, metalness: 0.14 }));
 
     const stepOrder: StepId[] = ['grind', 'vacuum', 'primer', 'layout', 'glue1', 'glue2', 'weld', 'skirting'];
-    const hasFloor = stepOrder.indexOf(activeStep) >= 3 || mode === 'menu';
+    const hasFloor = stepOrder.indexOf(activeStep) >= 4 || mode === 'menu';
 
     level.rooms.forEach((r) => {
       const base = new THREE.Mesh(track(new THREE.BoxGeometry(r.w, 0.14, r.d)), concMat);
@@ -197,6 +197,7 @@ export function buildSceneWorld(
       mesh.rotation.x = -Math.PI / 2;
       mesh.rotation.z = -Math.atan2(dx, dz);
       mesh.position.set((seam.x1 + seam.x2) / 2, 0.032, (seam.z1 + seam.z2) / 2);
+      mesh.visible = hasFloor;
       seamMeshes.push(mesh);
       root.add(mesh);
     });
@@ -240,7 +241,7 @@ export function buildSceneWorld(
 
     const activeToolKey = mode === 'menu' ? 'kachna' : stepToToolKey(activeStep);
     (Object.entries(tools) as Array<[StepToolKey, THREE.Group]>).forEach(([k, g]) => {
-      g.position.set(sp.x + 0.55, k === 'listerka' ? 0.08 : 0, sp.z - 0.35);
+      g.position.set(sp.x + 0.55, 0, sp.z - 0.35);
       g.visible = k === activeToolKey;
       root.add(g);
     });

@@ -182,9 +182,9 @@ export function buildTowerStairwell(
   const balusterMat = track(new THREE.MeshStandardMaterial({ color: 0x343e48, roughness: 0.42, metalness: 0.72 }));
   const pitMat = track(new THREE.MeshStandardMaterial({ color: 0x1e242b, roughness: 0.96 }));
 
-  // Pit base floor grounding the entire sunken stairwell cutaway
+  // Pit base floor grounding the entire sunken stairwell cutaway (slightly sunk to prevent grazing z-fighting)
   const pitFloor = new THREE.Mesh(track(new THREE.BoxGeometry(5.06, 0.08, 2.66)), pitMat);
-  pitFloor.position.set(0, pitY - 0.04, 4.82);
+  pitFloor.position.set(0, pitY - 0.06, 4.82);
   pitFloor.receiveShadow = true;
   root.add(pitFloor);
 
@@ -245,7 +245,10 @@ export function buildTowerStairwell(
   sdThreshold.position.set(0, 0.025, 0.14);
   stairDoorGroup.add(sdThreshold);
   const sdPlaqueTex = track(makePlaqueTexture('SCHODY', '#f5a623', '#1c252f', '#ffffff', 160));
-  const sdPlaque = new THREE.Mesh(track(new THREE.PlaneGeometry(0.84, 0.24)), track(new THREE.MeshBasicMaterial({ map: sdPlaqueTex })));
+  const sdPlaque = new THREE.Mesh(
+    track(new THREE.PlaneGeometry(0.84, 0.24)),
+    track(new THREE.MeshBasicMaterial({ map: sdPlaqueTex, polygonOffset: true, polygonOffsetFactor: -2 }))
+  );
   sdPlaque.position.set(0, 1.16, 0.04);
   stairDoorGroup.add(sdPlaque);
   root.add(stairDoorGroup);
@@ -262,53 +265,66 @@ export function buildTowerStairwell(
     root.add(wingCurb);
   });
 
+  const slabH = 0.048;
+  const makePlaqueMat = (tex: THREE.CanvasTexture) =>
+    track(
+      new THREE.MeshBasicMaterial({
+        map: tex,
+        polygonOffset: true,
+        polygonOffsetFactor: -3,
+        polygonOffsetUnits: -3,
+        depthWrite: false,
+      })
+    );
+
   // Solid sunken terrazzo PODESTA landing (right side: x = +0.68..+2.42, z = 3.55..6.07, top y = -0.44)
-  const podH = podestaY - pitY;
-  const podBlock = new THREE.Mesh(track(new THREE.BoxGeometry(1.78, podH, 2.54)), riserMat);
-  podBlock.position.set(1.56, pitY + podH / 2, 4.82);
+  // Base block stops strictly BELOW the terrazzo slab to eliminate z-fighting completely!
+  const podBaseH = Math.max(0.08, podestaY - slabH - pitY);
+  const podBlock = new THREE.Mesh(track(new THREE.BoxGeometry(1.74, podBaseH, 2.5)), riserMat);
+  podBlock.position.set(1.56, pitY + podBaseH / 2, 4.82);
   podBlock.receiveShadow = true;
   root.add(podBlock);
-  const podTop = new THREE.Mesh(track(new THREE.BoxGeometry(1.78, 0.045, 2.54)), treadMat);
-  podTop.position.set(1.56, podestaY - 0.0225, 4.82);
+  const podTop = new THREE.Mesh(track(new THREE.BoxGeometry(1.76, slabH, 2.52)), treadMat);
+  podTop.position.set(1.56, podestaY - slabH / 2, 4.82);
   podTop.receiveShadow = true;
   root.add(podTop);
-  const podTrim = new THREE.Mesh(track(new THREE.BoxGeometry(0.05, 0.03, 2.54)), nosingMat);
-  podTrim.position.set(0.69, podestaY + 0.002, 4.82);
+  const podTrim = new THREE.Mesh(track(new THREE.BoxGeometry(0.048, 0.024, 2.52)), nosingMat);
+  podTrim.position.set(0.675, podestaY + 0.012, 4.82);
   root.add(podTrim);
   const podTex = track(makePlaqueTexture('PODESTA', '#2cb5a0', '#1b2730', '#bff7ee', 190));
-  const podLbl = new THREE.Mesh(track(new THREE.PlaneGeometry(1.44, 0.38)), track(new THREE.MeshBasicMaterial({ map: podTex })));
+  const podLbl = new THREE.Mesh(track(new THREE.PlaneGeometry(1.44, 0.38)), makePlaqueMat(podTex));
   podLbl.rotation.x = -Math.PI / 2;
-  podLbl.position.set(1.56, podestaY + 0.012, 4.82);
+  podLbl.position.set(1.56, podestaY + 0.02, 4.82);
   root.add(podLbl);
 
   // Inner door landing just inside SCHODY door (x: -2.42..-1.80, z: 4.88..6.06, top y = 0.0)
-  const doorLandH = 0.0 - pitY;
-  const doorLand = new THREE.Mesh(track(new THREE.BoxGeometry(0.62, doorLandH, 1.18)), riserMat);
-  doorLand.position.set(-2.11, pitY + doorLandH / 2, 5.47);
+  const doorBaseH = Math.max(0.08, 0.0 - slabH - pitY);
+  const doorLand = new THREE.Mesh(track(new THREE.BoxGeometry(0.6, doorBaseH, 1.15)), riserMat);
+  doorLand.position.set(-2.11, pitY + doorBaseH / 2, 5.47);
   root.add(doorLand);
-  const doorLandTop = new THREE.Mesh(track(new THREE.BoxGeometry(0.62, 0.045, 1.18)), treadMat);
-  doorLandTop.position.set(-2.11, -0.0225, 5.47);
+  const doorLandTop = new THREE.Mesh(track(new THREE.BoxGeometry(0.62, slabH, 1.17)), treadMat);
+  doorLandTop.position.set(-2.11, -slabH / 2, 5.47);
   doorLandTop.receiveShadow = true;
   root.add(doorLandTop);
   const downTex = track(makePlaqueTexture('DOLŮ →', '#f5a623', '#292217', '#ffd98a', 150));
-  const downLbl = new THREE.Mesh(track(new THREE.PlaneGeometry(0.54, 0.23)), track(new THREE.MeshBasicMaterial({ map: downTex })));
+  const downLbl = new THREE.Mesh(track(new THREE.PlaneGeometry(0.54, 0.23)), makePlaqueMat(downTex));
   downLbl.rotation.x = -Math.PI / 2;
-  downLbl.position.set(-2.11, 0.014, 5.47);
+  downLbl.position.set(-2.11, 0.02, 5.47);
   root.add(downLbl);
 
   // Upper exit landing at top of front flight (x: -2.42..-1.80, z: 3.55..4.73, top y = +0.36)
-  const upLandH = upperY - pitY;
-  const upLand = new THREE.Mesh(track(new THREE.BoxGeometry(0.62, upLandH, 1.18)), riserMat);
-  upLand.position.set(-2.11, pitY + upLandH / 2, 4.14);
+  const upBaseH = Math.max(0.08, upperY - slabH - pitY);
+  const upLand = new THREE.Mesh(track(new THREE.BoxGeometry(0.6, upBaseH, 1.15)), riserMat);
+  upLand.position.set(-2.11, pitY + upBaseH / 2, 4.14);
   root.add(upLand);
-  const upLandTop = new THREE.Mesh(track(new THREE.BoxGeometry(0.62, 0.045, 1.18)), treadMat);
-  upLandTop.position.set(-2.11, upperY - 0.0225, 4.14);
+  const upLandTop = new THREE.Mesh(track(new THREE.BoxGeometry(0.62, slabH, 1.17)), treadMat);
+  upLandTop.position.set(-2.11, upperY - slabH / 2, 4.14);
   upLandTop.receiveShadow = true;
   root.add(upLandTop);
   const upTex = track(makePlaqueTexture('← NAHORU', '#2cb5a0', '#162825', '#9bf5e5', 165));
-  const upLbl = new THREE.Mesh(track(new THREE.PlaneGeometry(0.56, 0.23)), track(new THREE.MeshBasicMaterial({ map: upTex })));
+  const upLbl = new THREE.Mesh(track(new THREE.PlaneGeometry(0.56, 0.23)), makePlaqueMat(upTex));
   upLbl.rotation.x = -Math.PI / 2;
-  upLbl.position.set(-2.11, upperY + 0.014, 4.14);
+  upLbl.position.set(-2.11, upperY + 0.02, 4.14);
   root.add(upLbl);
 
   // Low cutaway central divider wall separating the two flights + steel end newel post

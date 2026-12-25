@@ -39,13 +39,71 @@ export const QUOTES: QuoteBank = {
       'Perry: Ten spoj sedí jak ulitý!',
       'Jiřík: Listerka zpívá jak po másle!',
       'Juve: To je čistá práce, Pipape!',
-      'Pepa: Dovezl jsem čerstvý role, držíš tempo!',
     ],
     en: [
       'Perry: That seam fits like a glove!',
       'Jiřík: The Lister welder sings smoothly!',
       'Juve: Clean craftsmanship, Pipap!',
-      'Pepa: Brought fresh rolls, great pace!',
+    ],
+  },
+  afterGrind: {
+    cs: [
+      'Perry: Krásně vybroušeno, podklad je jak zrcadlo!',
+      'Jiřík: Kachna jela jak po másle, můžeme vysávat!',
+    ],
+    en: [
+      'Perry: Smoothly ground, the subfloor is ready!',
+      'Jiřík: Kachna ran smoothly, time to vacuum!',
+    ],
+  },
+  afterVacuum: {
+    cs: [
+      'Juve: Ani smítko prachu, čistota jak v obýváku!',
+      'Perry: Vysáto dočista, jde se penetrovat!',
+    ],
+    en: [
+      'Juve: Not a speck of dust left!',
+      'Perry: Vacuumed spotless, ready for primer!',
+    ],
+  },
+  afterPrimer: {
+    cs: [
+      'Jiřík: Penetrace pěkně sedí, podklad je ready!',
+      'Pepa: Super, teď můžeme nařezat a položit pásy!',
+    ],
+    en: [
+      'Jiřík: Primer dried evenly, subfloor is ready!',
+      'Pepa: Great, time to cut and lay the strips!',
+    ],
+  },
+  afterLayout: {
+    cs: [
+      'Pepa: 4 pásy před výtahy a 4 v chodbičkách sedí přesně!',
+      'Juve: Skvěle rozloženo, skoro žádný odpad!',
+    ],
+    en: [
+      'Pepa: 4 strips by the lifts and 4 in the wings fit cleanly!',
+      'Juve: Nice layout, barely any waste!',
+    ],
+  },
+  afterGlue: {
+    cs: [
+      'Perry: Obě půlky jsou přeložené a natřené, stačí vyválcovat!',
+      'Jiřík: Lepidlo drží rovnoměrně po celé chodbě!',
+    ],
+    en: [
+      'Perry: Both folded halves are glued, ready to roll out!',
+      'Jiřík: Glue spread evenly across the whole corridor!',
+    ],
+  },
+  afterSkirting: {
+    cs: [
+      'Juve: Sokly nalepené rovně jak podle pravítka!',
+      'Perry: Čistě zaříznuto a přilepeno, hotová nádhera!',
+    ],
+    en: [
+      'Juve: Skirting glued straight as a ruler!',
+      'Perry: Cleanly cut and glued, looks sharp!',
     ],
   },
   pokornyCall: {
@@ -106,6 +164,26 @@ export function pickQuote(category: keyof typeof QUOTES, lang: Lang, seed?: numb
   const bank = QUOTES[category]?.[lang] ?? QUOTES.stepStart[lang];
   const idx = seed !== undefined ? Math.abs(seed) % bank.length : Math.floor(Math.random() * bank.length);
   return bank[idx];
+}
+
+export function pickStepQuote(step: import('./types').StepId, lang: Lang, seed?: number): string {
+  switch (step) {
+    case 'grind':
+      return pickQuote('afterGrind', lang, seed);
+    case 'vacuum':
+      return pickQuote('afterVacuum', lang, seed);
+    case 'primer':
+      return pickQuote('afterPrimer', lang, seed);
+    case 'layout':
+      return pickQuote('afterLayout', lang, seed);
+    case 'glue1':
+    case 'glue2':
+      return pickQuote('afterGlue', lang, seed);
+    case 'weld':
+      return pickQuote('goodSeam', lang, seed);
+    case 'skirting':
+      return pickQuote('afterSkirting', lang, seed);
+  }
 }
 
 export function getStorySummary(lang: Lang): string {

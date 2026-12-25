@@ -20,6 +20,7 @@ export interface ThreeViewportProps {
   pokornyAlert: boolean;
   moveMult?: number;
   moveInputRef: React.MutableRefObject<MoveInput>;
+  lockMoveKeysRef?: React.MutableRefObject<boolean>;
   onJobHud: (hud: JobHudState) => void;
   onAutoStepComplete: (step: StepId) => void;
   raceStateRef?: React.MutableRefObject<{
@@ -73,7 +74,7 @@ export function ThreeViewport(props: ThreeViewportProps) {
     const renderer = new THREE.WebGLRenderer({ antialias: !isSoftwareGl, powerPreference: 'high-performance', alpha: false });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.12;
     const baseDpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     renderer.setPixelRatio(baseDpr);
     renderer.shadowMap.enabled = !isSoftwareGl;
@@ -87,7 +88,7 @@ export function ThreeViewport(props: ThreeViewportProps) {
     const scene = new THREE.Scene();
     const skyColor = new THREE.Color(0x1f2832);
     scene.background = skyColor;
-    scene.fog = new THREE.Fog(0x1f2832, 18, 48);
+    scene.fog = new THREE.Fog(0x1f2832, 20, 52);
 
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -97,21 +98,25 @@ export function ThreeViewport(props: ThreeViewportProps) {
     const camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 100);
     camera.position.set(0, 5.8, 10.6);
 
-    scene.add(new THREE.HemisphereLight(0xb8d4f0, 0x4b4338, 0.85));
-    const keyLight = new THREE.DirectionalLight(0xffe7c2, 1.85);
-    keyLight.position.set(7, 14, 9);
+    scene.add(new THREE.HemisphereLight(0xd4e8fc, 0x5c5246, 0.98));
+    const keyLight = new THREE.DirectionalLight(0xfff0d4, 2.15);
+    keyLight.position.set(7.5, 14.5, 9.5);
     if (!isSoftwareGl) {
       keyLight.castShadow = true;
-      keyLight.shadow.mapSize.set(1024, 1024);
+      const isMobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
+      const mapSize = isMobile || propsRef.current.quality === 'low' ? 1024 : 2048;
+      keyLight.shadow.mapSize.set(mapSize, mapSize);
       keyLight.shadow.camera.left = -12;
       keyLight.shadow.camera.right = 12;
       keyLight.shadow.camera.top = 12;
       keyLight.shadow.camera.bottom = -12;
-      keyLight.shadow.bias = -0.0005;
+      keyLight.shadow.bias = -0.0004;
+      keyLight.shadow.normalBias = 0.02;
+      keyLight.shadow.radius = 2.4;
     }
     scene.add(keyLight);
-    const rimLight = new THREE.DirectionalLight(0x69b8d9, 0.65);
-    rimLight.position.set(-8, 6, -9);
+    const rimLight = new THREE.DirectionalLight(0x7cc4e8, 0.72);
+    rimLight.position.set(-8, 6.5, -9);
     scene.add(rimLight);
 
     const maxAniso = isSoftwareGl ? 1 : Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -280,8 +285,9 @@ export function ThreeViewport(props: ThreeViewportProps) {
         } else {
           const stepOrder: StepId[] = ['grind', 'vacuum', 'primer', 'layout', 'glue1', 'glue2', 'weld', 'skirting'];
           const sIdx = stepOrder.indexOf(p.activeStep);
-          const showFloor = sIdx >= 3;
+          const showFloor = sIdx >= 4;
           w.floorOverlays.forEach((m) => (m.visible = showFloor));
+          w.seamMeshes.forEach((m) => (m.visible = showFloor));
           const skirtCount = sIdx >= 7 ? Math.round((p.stepProgress / 100) * w.skirtingMeshes.length) : 0;
           w.skirtingMeshes.forEach((m, i) => (m.visible = i < skirtCount));
           w.pokorny.visible = Boolean(p.level.isBoss) || p.pokornyAlert;
@@ -303,6 +309,7 @@ export function ThreeViewport(props: ThreeViewportProps) {
             speedMult: mult,
             moveMult: p.moveMult ?? 1.0,
             paused: p.paused,
+            lockMoveKeys: Boolean(p.lockMoveKeysRef?.current),
             onBurst: (bx, by, bz) => spawnBurst(bx, by, bz, 6),
             onHud: p.onJobHud,
             onAutoStepComplete: p.onAutoStepComplete,

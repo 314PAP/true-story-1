@@ -15,6 +15,7 @@ import {
 } from './rules';
 import { buildDailyLevel, TOWER_LEVEL } from './levels';
 import { DEFAULT_SAVE } from './storage';
+import { pickStepQuote } from './story';
 
 test('player name sanitization and validation', () => {
   assert.equal(sanitizePlayerName('  <Pipap>   Dredy  '), 'Pipap Dredy');
@@ -96,6 +97,11 @@ test('daily level is deterministic by date and tower dimensions match brief', ()
   assert.equal(TOWER_LEVEL.rooms[0].d, 4.2);
   assert.equal(TOWER_LEVEL.rooms[1].w, 1.5);
   assert.equal(TOWER_LEVEL.rooms[1].d, 4.0);
+  assert.equal(TOWER_LEVEL.requiredStrips, 8);
+  for (let s = 0; s < 5; s++) {
+    const vacQuote = pickStepQuote('vacuum', 'cs', s).toLowerCase();
+    assert.ok(!vacQuote.includes('spoj'), `Unexpected seam quote on vacuum step: ${vacQuote}`);
+  }
 });
 
 test('challenge URL roundtrip and upgrades and race score', () => {

@@ -49,30 +49,104 @@ export function buildKachnaModel(shadowTex: THREE.Texture): THREE.Group {
   return g;
 }
 
-/** Listerka — svářečka na PVC spoje */
+/** Listerka — zelená horkovzdušná svářečka PVC (Leister) se širokou chromovou přírubou, tryskou a stočeným kabelem */
 export function buildListerkaModel(): THREE.Group {
   const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.065, 0.34, 14), mat(0x25a18e, 0.42, 0.15));
+
+  // Tilted gun assembly pointing forward (+Z) and slightly downward onto the floor seam
+  const gun = new THREE.Group();
+  gun.position.set(0.08, 0.29, -0.02);
+  gun.rotation.x = 0.36;
+
+  // Deep forest/Leister green cylindrical body (matching photo)
+  const greenMat = mat(0x0b6629, 0.34, 0.14);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.078, 0.38, 18), greenMat);
   body.rotation.x = Math.PI / 2;
-  body.position.set(0, 0.1, 0);
-  g.add(body);
+  body.position.set(0, 0, 0);
+  body.castShadow = true;
+  gun.add(body);
 
-  const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.045, 0.18, 12), mat(0xd3dae0, 0.2, 0.92));
-  nozzle.rotation.x = Math.PI / 2;
-  nozzle.position.set(0, 0.1, 0.24);
-  g.add(nozzle);
+  // Subtle rear cap & cooling vent ring
+  const rearCap = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.072, 0.045, 16), mat(0x08471d, 0.48, 0.1));
+  rearCap.rotation.x = Math.PI / 2;
+  rearCap.position.set(0, 0, -0.21);
+  gun.add(rearCap);
 
+  // Small dark switch / cooling ring right before chrome collar
+  const ventRing = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.076, 0.036, 16), mat(0x16221b, 0.65, 0.2));
+  ventRing.rotation.x = Math.PI / 2;
+  ventRing.position.set(0, 0, 0.19);
+  gun.add(ventRing);
+
+  // Wide brushed chrome / stainless steel collar bowl bridging body to heat barrel
+  const chromeMat = mat(0xd8dfe6, 0.2, 0.92);
+  const collarBase = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.075, 20), chromeMat);
+  collarBase.rotation.x = Math.PI / 2;
+  collarBase.position.set(0, 0, 0.245);
+  collarBase.castShadow = true;
+  gun.add(collarBase);
+  const collarBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.115, 0.085, 20), chromeMat);
+  collarBowl.rotation.x = Math.PI / 2;
+  collarBowl.position.set(0, 0, 0.325);
+  gun.add(collarBowl);
+
+  // Long dark brushed steel heat-shield barrel tube
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.044, 0.3, 14), mat(0x3f4348, 0.42, 0.72));
+  barrel.rotation.x = Math.PI / 2;
+  barrel.position.set(0, 0, 0.51);
+  barrel.castShadow = true;
+  gun.add(barrel);
+
+  // Narrow curved metal speed-welding nozzle pointing down at the seam
+  const nozzleCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0, 0.65),
+    new THREE.Vector3(0, -0.015, 0.74),
+    new THREE.Vector3(0.015, -0.055, 0.8),
+  ]);
+  const nozzle = new THREE.Mesh(new THREE.TubeGeometry(nozzleCurve, 10, 0.014, 8, false), chromeMat);
+  gun.add(nozzle);
+
+  // Calm steady warm glow at nozzle tip (no epilepsy-triggering flashing)
   const tip = new THREE.Mesh(
-    new THREE.SphereGeometry(0.032, 10, 8),
-    mat(0xffa733, 0.3, 0.4, 0xff7b1a, 0.9)
+    new THREE.SphereGeometry(0.022, 10, 8),
+    mat(0xffa43b, 0.32, 0.25, 0xff7b1a, 0.75)
   );
-  tip.position.set(0, 0.08, 0.33);
-  g.add(tip);
+  tip.position.set(0.015, -0.06, 0.805);
+  gun.add(tip);
 
-  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.14, 0.1), mat(0x1f2428, 0.85, 0.05));
-  handle.position.set(0, 0.16, -0.05);
-  handle.rotation.x = -0.3;
-  g.add(handle);
+  // Strain-relief cable boot exiting the rear of the green handle
+  const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.024, 0.07, 8), mat(0x16191d, 0.85, 0.05));
+  boot.rotation.x = Math.PI / 2;
+  boot.position.set(0, -0.01, -0.25);
+  gun.add(boot);
+
+  g.add(gun);
+
+  // Looping black power cable trailing on the floor behind the Listerka + EU plug
+  const cableMat = mat(0x171b20, 0.78, 0.08);
+  const cableCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.08, 0.35, -0.26),
+    new THREE.Vector3(0.14, 0.22, -0.46),
+    new THREE.Vector3(0.34, 0.03, -0.58),
+    new THREE.Vector3(0.56, 0.025, -0.44),
+    new THREE.Vector3(0.46, 0.025, -0.22),
+    new THREE.Vector3(0.26, 0.025, -0.34),
+    new THREE.Vector3(0.32, 0.025, -0.68),
+    new THREE.Vector3(0.08, 0.025, -0.82),
+    new THREE.Vector3(-0.08, 0.025, -0.62),
+  ]);
+  const cable = new THREE.Mesh(new THREE.TubeGeometry(cableCurve, 34, 0.013, 6, false), cableMat);
+  cable.castShadow = true;
+  g.add(cable);
+
+  // Small black EU plug resting at end of coiled cable
+  const plug = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.045, 0.085), cableMat);
+  plug.position.set(-0.09, 0.028, -0.61);
+  plug.rotation.y = 0.5;
+  g.add(plug);
+
+  // Slightly enlarge hero welder silhouette so it reads cleanly from the elevated camera
+  g.scale.setScalar(1.24);
   return g;
 }
 

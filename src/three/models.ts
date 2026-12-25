@@ -26,8 +26,12 @@ function buildHumanoid(shadowTex: THREE.Texture, opts: HumanoidOpts): THREE.Grou
   const shirtMat = mat(opts.shirtColor, 0.58, 0.06);
   const skinMat = mat(opts.skinColor ?? 0xd8a883, 0.68, 0.03);
 
+  const hipsPivot = new THREE.Group();
+  hipsPivot.position.set(0, 0.72, 0);
+  g.add(hipsPivot);
+
   const leftLegPivot = new THREE.Group();
-  leftLegPivot.position.set(-0.12, 0.72, 0);
+  leftLegPivot.position.set(-0.12, 0, 0);
   const lLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.075, 0.62, 10), pantsMat);
   lLeg.position.y = -0.31;
   lLeg.castShadow = true;
@@ -36,10 +40,10 @@ function buildHumanoid(shadowTex: THREE.Texture, opts: HumanoidOpts): THREE.Grou
   lBoot.position.set(0, -0.67, -0.04);
   lBoot.castShadow = true;
   leftLegPivot.add(lBoot);
-  g.add(leftLegPivot);
+  hipsPivot.add(leftLegPivot);
 
   const rightLegPivot = new THREE.Group();
-  rightLegPivot.position.set(0.12, 0.72, 0);
+  rightLegPivot.position.set(0.12, 0, 0);
   const rLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.075, 0.62, 10), pantsMat);
   rLeg.position.y = -0.31;
   rLeg.castShadow = true;
@@ -48,19 +52,22 @@ function buildHumanoid(shadowTex: THREE.Texture, opts: HumanoidOpts): THREE.Grou
   rBoot.position.set(0, -0.67, -0.04);
   rBoot.castShadow = true;
   rightLegPivot.add(rBoot);
-  g.add(rightLegPivot);
+  hipsPivot.add(rightLegPivot);
+
+  const upperBodyPivot = new THREE.Group();
+  hipsPivot.add(upperBodyPivot);
 
   const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.56, 0.24), shirtMat);
-  torso.position.set(0, 1.0, 0);
+  torso.position.set(0, 0.28, 0);
   torso.castShadow = true;
-  g.add(torso);
+  upperBodyPivot.add(torso);
 
   const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.055, 0.26), mat(0xeff4f8, 0.3, 0.25));
-  stripe.position.set(0, 0.9, 0);
-  g.add(stripe);
+  stripe.position.set(0, 0.18, 0);
+  upperBodyPivot.add(stripe);
 
   const leftArmPivot = new THREE.Group();
-  leftArmPivot.position.set(-0.28, 1.18, 0);
+  leftArmPivot.position.set(-0.28, 0.46, 0);
   const lArm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.055, 0.46, 8), shirtMat);
   lArm.position.y = -0.22;
   lArm.castShadow = true;
@@ -68,10 +75,10 @@ function buildHumanoid(shadowTex: THREE.Texture, opts: HumanoidOpts): THREE.Grou
   const lHand = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), skinMat);
   lHand.position.y = -0.45;
   leftArmPivot.add(lHand);
-  g.add(leftArmPivot);
+  upperBodyPivot.add(leftArmPivot);
 
   const rightArmPivot = new THREE.Group();
-  rightArmPivot.position.set(0.28, 1.18, 0);
+  rightArmPivot.position.set(0.28, 0.46, 0);
   const rArm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.055, 0.46, 8), shirtMat);
   rArm.position.y = -0.22;
   rArm.castShadow = true;
@@ -79,18 +86,18 @@ function buildHumanoid(shadowTex: THREE.Texture, opts: HumanoidOpts): THREE.Grou
   const rHand = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), skinMat);
   rHand.position.y = -0.45;
   rightArmPivot.add(rHand);
-  g.add(rightArmPivot);
+  upperBodyPivot.add(rightArmPivot);
 
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 14), skinMat);
-  head.position.set(0, 1.46, 0);
+  head.position.set(0, 0.74, 0);
   head.castShadow = true;
-  g.add(head);
+  upperBodyPivot.add(head);
 
   const eyeMat = mat(0x1b1f24, 0.3, 0.1);
   [-0.065, 0.065].forEach((ex) => {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), eyeMat);
-    eye.position.set(ex, 1.48, -0.16);
-    g.add(eye);
+    eye.position.set(ex, 0.76, -0.16);
+    upperBodyPivot.add(eye);
   });
 
   if (opts.hairStyle === 'dreads') {
@@ -101,34 +108,34 @@ function buildHumanoid(shadowTex: THREE.Texture, opts: HumanoidOpts): THREE.Grou
         new THREE.CylinderGeometry(0.034, 0.025, 0.36 + (i % 2) * 0.09, 6),
         dreadMat
       );
-      dread.position.set(Math.sin(angle) * 0.16, 1.42 - (i % 3) * 0.035, Math.cos(angle) * 0.145);
+      dread.position.set(Math.sin(angle) * 0.16, 0.7 - (i % 3) * 0.035, Math.cos(angle) * 0.145);
       dread.rotation.z = Math.sin(angle) * 0.24;
       dread.rotation.x = Math.cos(angle) * 0.16;
       dread.castShadow = true;
-      g.add(dread);
+      upperBodyPivot.add(dread);
     }
     const crown = new THREE.Mesh(
       new THREE.SphereGeometry(0.188, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.48),
       dreadMat
     );
-    crown.position.set(0, 1.48, 0.01);
-    g.add(crown);
+    crown.position.set(0, 0.76, 0.01);
+    upperBodyPivot.add(crown);
     if (opts.headbandColor) {
       const band = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.026, 8, 18), mat(opts.headbandColor, 0.55, 0.06));
       band.rotation.x = Math.PI / 2;
-      band.position.set(0, 1.54, 0);
-      g.add(band);
+      band.position.set(0, 0.82, 0);
+      upperBodyPivot.add(band);
     }
   } else {
     const sheen = new THREE.Mesh(
       new THREE.SphereGeometry(0.181, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.42),
       mat(opts.skinColor ?? 0xd8a883, 0.42, 0.05)
     );
-    sheen.position.set(0, 1.465, 0);
-    g.add(sheen);
+    sheen.position.set(0, 0.745, 0);
+    upperBodyPivot.add(sheen);
   }
 
-  g.userData = { leftLegPivot, rightLegPivot, leftArmPivot, rightArmPivot };
+  g.userData = { hipsPivot, upperBodyPivot, leftLegPivot, rightLegPivot, leftArmPivot, rightArmPivot };
   return g;
 }
 
@@ -182,17 +189,53 @@ export function buildCrewModel(id: CharacterId, shadowTex: THREE.Texture): THREE
 
 /** Animates limbs smoothly when walking, returns to neutral when standing. */
 export function animateCharacterWalk(group: THREE.Group, phase: number, speedNorm: number): void {
-  const { leftLegPivot, rightLegPivot, leftArmPivot, rightArmPivot } = group.userData as {
+  const { hipsPivot, upperBodyPivot, leftLegPivot, rightLegPivot, leftArmPivot, rightArmPivot } = group.userData as {
+    hipsPivot?: THREE.Group;
+    upperBodyPivot?: THREE.Group;
     leftLegPivot?: THREE.Group;
     rightLegPivot?: THREE.Group;
     leftArmPivot?: THREE.Group;
     rightArmPivot?: THREE.Group;
   };
   const swing = Math.sin(phase) * 0.52 * speedNorm;
+  if (hipsPivot) hipsPivot.position.y = 0.72;
+  if (upperBodyPivot) upperBodyPivot.rotation.x = -0.06 * speedNorm;
   if (leftLegPivot) leftLegPivot.rotation.x = swing;
   if (rightLegPivot) rightLegPivot.rotation.x = -swing;
-  if (leftArmPivot) leftArmPivot.rotation.x = -swing * 0.7;
-  if (rightArmPivot) rightArmPivot.rotation.x = swing * 0.7;
+  if (leftArmPivot) {
+    leftArmPivot.rotation.x = -swing * 0.7;
+    leftArmPivot.rotation.z = 0;
+  }
+  if (rightArmPivot) {
+    rightArmPivot.rotation.x = swing * 0.7;
+    rightArmPivot.rotation.z = 0;
+  }
+}
+
+/** Kneeling / crouching welding posture so Pipap bends low beside the PVC seam with the Listerka. */
+export function animateCharacterWeld(group: THREE.Group, elapsed: number, walkPhase: number, speedNorm: number): void {
+  const { hipsPivot, upperBodyPivot, leftLegPivot, rightLegPivot, leftArmPivot, rightArmPivot } = group.userData as {
+    hipsPivot?: THREE.Group;
+    upperBodyPivot?: THREE.Group;
+    leftLegPivot?: THREE.Group;
+    rightLegPivot?: THREE.Group;
+    leftArmPivot?: THREE.Group;
+    rightArmPivot?: THREE.Group;
+  };
+  const bob = Math.sin(elapsed * 2.0) * 0.015;
+  const stride = Math.sin(walkPhase) * 0.16 * speedNorm;
+  if (hipsPivot) hipsPivot.position.y = 0.44 + bob;
+  if (upperBodyPivot) upperBodyPivot.rotation.x = -0.78;
+  if (leftLegPivot) leftLegPivot.rotation.x = 0.92 + stride;
+  if (rightLegPivot) rightLegPivot.rotation.x = -0.82 - stride;
+  if (leftArmPivot) {
+    leftArmPivot.rotation.x = 0.85;
+    leftArmPivot.rotation.z = 0.18;
+  }
+  if (rightArmPivot) {
+    rightArmPivot.rotation.x = 1.05 + Math.sin(elapsed * 2.4) * 0.05;
+    rightArmPivot.rotation.z = -0.14;
+  }
 }
 
 /** Pan Pokorný — malý, tlustý, černovlasý, s mobilem */

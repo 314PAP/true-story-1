@@ -159,28 +159,44 @@ export function buildGlueTrowelModel(shadowTex: THREE.Texture): THREE.Group {
   return g;
 }
 
-/** Soklová lišta + palička */
+/** Soklová lišta + odlamovací nůž + tuba lepidla */
 export function buildSkirtingToolModel(shadowTex: THREE.Texture): THREE.Group {
   const g = new THREE.Group();
-  addShadowDisc(g, shadowTex, 0.44);
+  addShadowDisc(g, shadowTex, 0.48);
 
-  const strip = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.14, 0.06), mat(0x3f4a56, 0.45, 0.15));
-  strip.position.set(0, 0.14, 0.22);
+  const strip = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.14, 0.06), mat(0x3f4a56, 0.42, 0.18));
+  strip.position.set(0, 0.11, 0.24);
   strip.castShadow = true;
   g.add(strip);
-  const accent = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.03, 0.07), mat(0xf5a623, 0.4, 0.2));
-  accent.position.set(0, 0.21, 0.22);
+  const accent = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.025, 0.07), mat(0xf5a623, 0.36, 0.22));
+  accent.position.set(0, 0.185, 0.24);
   g.add(accent);
 
-  // Small rubber mallet beside the strip
-  const mHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.42, 8), mat(0xb08048, 0.75, 0.05));
-  mHandle.position.set(0.28, 0.24, 0.05);
-  mHandle.rotation.z = 0.55;
-  g.add(mHandle);
-  const mHead = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.16, 10), mat(0x1f262c, 0.8, 0.1));
-  mHead.rotation.x = Math.PI / 2;
-  mHead.position.set(0.18, 0.4, 0.05);
-  g.add(mHead);
+  // Glue cartridge / tube next to skirting strip
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.38, 14), mat(0xf2f5f8, 0.35, 0.08));
+  tube.position.set(-0.22, 0.22, -0.04);
+  tube.rotation.z = 0.22;
+  tube.castShadow = true;
+  g.add(tube);
+  const labelBand = new THREE.Mesh(new THREE.CylinderGeometry(0.067, 0.067, 0.16, 14), mat(0x2cb5a0, 0.4, 0.1));
+  labelBand.position.set(-0.22, 0.21, -0.04);
+  labelBand.rotation.z = 0.22;
+  g.add(labelBand);
+  const nozzleTip = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.032, 0.16, 10), mat(0xdde4ec, 0.3, 0.1));
+  nozzleTip.position.set(-0.275, 0.46, -0.04);
+  nozzleTip.rotation.z = 0.22;
+  g.add(nozzleTip);
+
+  // Yellow utility knife beside the glue cartridge
+  const kHandle = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.34), mat(0xf5a623, 0.32, 0.18));
+  kHandle.position.set(0.24, 0.14, 0.02);
+  kHandle.rotation.y = -0.35;
+  kHandle.castShadow = true;
+  g.add(kHandle);
+  const kBlade = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.07, 0.2), mat(0xdde6ef, 0.16, 0.92));
+  kBlade.position.set(0.18, 0.14, 0.24);
+  kBlade.rotation.y = -0.35;
+  g.add(kBlade);
 
   return g;
 }

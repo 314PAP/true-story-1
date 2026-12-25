@@ -80,8 +80,14 @@ export function getPokornyEscalatedQuote(floor: number | undefined, lang: Lang, 
     : 'Pokorný: Peníze budou zítra, slibuju! Drž klid!';
 }
 
+export const MAX_POKORNY_CALLS_PER_FLOOR = 2;
+
+export function canPokornyCallAgain(callCount: number): boolean {
+  return callCount < MAX_POKORNY_CALLS_PER_FLOOR;
+}
+
 export function getNextCallIntervalMs(baseSec: number, floor = 1, deltaSec = 0): number {
-  const floorFactor = Math.max(0.45, 1 - (Math.max(1, floor) - 1) * 0.032);
-  const sec = Math.max(5.5, baseSec * floorFactor + deltaSec);
+  const floorFactor = Math.max(0.58, 1 - (Math.max(1, floor) - 1) * 0.024);
+  const sec = Math.max(14, baseSec * floorFactor + deltaSec);
   return Math.round(sec * 1000);
 }

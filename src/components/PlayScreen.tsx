@@ -22,6 +22,7 @@ interface PlayScreenProps {
   pokornyQuote: string;
   pokornySlowed?: boolean;
   jobHud: JobHudState;
+  needRollOut: boolean;
   moveInputRef: React.MutableRefObject<MoveInput>;
   raceStateRef: React.MutableRefObject<{
     p1x: number;
@@ -33,6 +34,8 @@ interface PlayScreenProps {
   onToggleSound: () => void;
   onTogglePause: () => void;
   onChoosePokorny: (choice: PokornyChoiceId) => void;
+  onRollFloor: () => void;
+  onWeldLockChange: (locked: boolean) => void;
   onStepProgress: (pct: number) => void;
   onStepComplete: (res: StepResult) => void;
   onBurst: () => void;
@@ -92,9 +95,12 @@ export function PlayScreen(props: PlayScreenProps) {
             step={props.step}
             save={props.save}
             jobHud={props.jobHud}
+            needRollOut={props.needRollOut}
             pokornyAlert={props.pokornyAlert}
             pokornyQuote={props.pokornyQuote}
             onChoosePokorny={props.onChoosePokorny}
+            onRollFloor={props.onRollFloor}
+            onWeldLockChange={props.onWeldLockChange}
             onProgress={props.onStepProgress}
             onStepComplete={props.onStepComplete}
             onBurst={props.onBurst}

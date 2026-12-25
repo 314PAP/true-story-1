@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getPokornyChoiceEffect, getNextCallIntervalMs } from './pokornyCalls';
+import { getPokornyChoiceEffect, getNextCallIntervalMs, MAX_POKORNY_CALLS_PER_FLOOR, canPokornyCallAgain } from './pokornyCalls';
 import { TOWER_FLOOR_COUNT, buildTowerFloorLevel, getAllTowerFloors } from './towerFloors';
 import { calculateBeerNightScore, createBeerNightState, drinkWater, refuseBeer, steerBalance, stepBeerNight } from './beerNight';
 
@@ -15,6 +15,10 @@ test('Pokorny call offers 3 distinct choices with different consequences', () =>
   assert.ok(firm.slowdownSec > 0);
   assert.ok(firm.nextCallDeltaSec < 0);
   assert.ok(getNextCallIntervalMs(18, 16) < getNextCallIntervalMs(18, 1));
+  assert.equal(MAX_POKORNY_CALLS_PER_FLOOR, 2);
+  assert.equal(canPokornyCallAgain(0), true);
+  assert.equal(canPokornyCallAgain(1), true);
+  assert.equal(canPokornyCallAgain(2), false);
 });
 
 test('tower has 16 escalating floors ending with Pokorny boss finale', () => {

@@ -13,10 +13,10 @@ import { UpdateBanner } from './components/UpdateBanner';
 import { soundEngine } from './game/audio';
 import { CAMPAIGN_LEVELS, TOWER_LEVEL, getTodayKey } from './game/levels';
 import { buildTowerFloorLevel, TOWER_FLOOR_COUNT } from './game/towerFloors';
-import { getNextCallIntervalMs, getPokornyChoiceEffect, getPokornyEscalatedQuote, getPokornyFeedback, type PokornyChoiceId } from './game/pokornyCalls';
+import { canPokornyCallAgain, getNextCallIntervalMs, getPokornyChoiceEffect, getPokornyEscalatedQuote, getPokornyFeedback, type PokornyChoiceId } from './game/pokornyCalls';
 import { calculateJobScore, computeNextStreak, evaluateNewBadges, getUpgradeCost, parseChallengeParams } from './game/rules';
 import { loadSave, loadSettings, persistSave, saveSettings } from './game/storage';
-import { pickQuote } from './game/story';
+import { pickQuote, pickStepQuote } from './game/story';
 import {
   STEP_ORDER,
   type GameMode,
@@ -65,9 +65,11 @@ export default function App() {
   const [pokornySlowUntil, setPokornySlowUntil] = useState(0);
   const [evidenceCount, setEvidenceCount] = useState(0);
   const [jobHud, setJobHud] = useState<JobHudState>(INITIAL_HUD);
+  const [needRollOut, setNeedRollOut] = useState(false);
   const callDelayDeltaRef = useRef(0);
   const callCountRef = useRef(0);
-
+  const stepResultsRef = useRef<StepResult[]>([]);
+  const weldLockRef = useRef(false);
   const jobStartRef = useRef(performance.now());
   const stepStartRef = useRef(performance.now());
   const burstTriggerRef = useRef(0);
@@ -102,6 +104,9 @@ export default function App() {
         setMode('job');
         setStepIdx(startIdx);
         setStepResults([]);
+        stepResultsRef.current = [];
+        callCountRef.current = 0;
+        setNeedRollOut(false);
         setPaused(false);
         jobStartRef.current = performance.now();
         stepStartRef.current = performance.now();
@@ -131,6 +136,11 @@ export default function App() {
     setStepIdx(0);
     setStepProgress(0);
     setStepResults([]);
+    stepResultsRef.current = [];
+    callCountRef.current = 0;
+    callDelayDeltaRef.current = 0;
+    setNeedRollOut(false);
+    weldLockRef.current = false;
     setCombo(0);
     setComboMax(0);
     setEvidenceCount(0);
@@ -175,10 +185,11 @@ export default function App() {
 
   useEffect(() => {
     if (screen !== 'playing' || paused || (mode !== 'job' && mode !== 'daily')) return;
-    const baseSec = activeLevel.callIntervalSec ?? (activeLevel.isBoss ? 9 : 17);
+    if (!canPokornyCallAgain(callCountRef.current)) return;
+    const baseSec = activeLevel.callIntervalSec ?? (activeLevel.isBoss ? 22 : 34);
     const delayMs = getNextCallIntervalMs(baseSec, activeLevel.towerFloor ?? 1, callDelayDeltaRef.current);
     const timer = window.setTimeout(() => {
-      if (!pokornyAlert) {
+      if (!pokornyAlert && canPokornyCallAgain(callCountRef.current)) {
         soundEngine.playPhone();
         callCountRef.current += 1;
         setPokornyQuote(getPokornyEscalatedQuote(activeLevel.towerFloor, lang, callCountRef.current));
@@ -189,84 +200,62 @@ export default function App() {
   }, [screen, paused, mode, activeLevel.isBoss, activeLevel.callIntervalSec, activeLevel.towerFloor, pokornyAlert, lang]);
 
   const handleStepComplete = useCallback((res: StepResult) => {
-    setStepResults((prev) => {
-      const nextResults = [...prev, res];
-      const nextCombo = res.accuracy >= 80 ? combo + 1 : 0;
-      setCombo(nextCombo);
-      setComboMax((m) => Math.max(m, nextCombo));
-      if (res.accuracy >= 88) showToast(pickQuote('goodSeam', lang));
-      else if (res.wastePct >= 10) showToast(pickQuote('wasteWarn', lang));
+    const nextResults = [...stepResultsRef.current, res];
+    stepResultsRef.current = nextResults;
+    setStepResults(nextResults);
+    const nextCombo = res.accuracy >= 80 ? combo + 1 : 0;
+    setCombo(nextCombo);
+    const bestCombo = Math.max(comboMax, nextCombo);
+    setComboMax(bestCombo);
+    if (res.accuracy >= 80) showToast(pickStepQuote(res.step, lang));
+    else if (res.wastePct >= 10) showToast(pickQuote('wasteWarn', lang));
 
-      if (stepIdx + 1 >= STEP_ORDER.length) {
-        const totalTimeSec = Math.max(1, (performance.now() - jobStartRef.current) / 1000);
-        const today = getTodayKey();
-        const hasCrystal = save.crystalFoundDate === today;
-        const pokornyDefeated = Boolean(activeLevel.isBoss);
-        const calc = calculateJobScore(nextResults, activeLevel, totalTimeSec, Math.max(comboMax, nextCombo), hasCrystal, pokornyDefeated);
-        const nextStreak = mode === 'daily' ? computeNextStreak(save, today) : save.dailyStreak;
-        const newBadges = evaluateNewBadges({
-          existing: save.badges,
-          seamAccuracy: calc.seamAccuracy,
-          wastePct: calc.wastePct,
-          timeSec: totalTimeSec,
-          parTimeSec: activeLevel.parTimeSec,
-          pokornyDefeated,
-          dailyStreak: nextStreak,
-          crystalFound: hasCrystal,
-        });
-        const prevBest = save.bestScores[activeLevel.id] ?? 0;
-        const lvlIdx = CAMPAIGN_LEVELS.findIndex((l) => l.id === activeLevel.id);
+    if (stepIdx + 1 >= STEP_ORDER.length) {
+      const totalTimeSec = Math.max(1, (performance.now() - jobStartRef.current) / 1000);
+      const today = getTodayKey();
+      const hasCrystal = save.crystalFoundDate === today;
+      const pokornyDefeated = Boolean(activeLevel.isBoss);
+      const calc = calculateJobScore(nextResults, activeLevel, totalTimeSec, bestCombo, hasCrystal, pokornyDefeated);
+      const nextStreak = mode === 'daily' ? computeNextStreak(save, today) : save.dailyStreak;
+      const newBadges = evaluateNewBadges({ existing: save.badges, seamAccuracy: calc.seamAccuracy, wastePct: calc.wastePct, timeSec: totalTimeSec, parTimeSec: activeLevel.parTimeSec, pokornyDefeated, dailyStreak: nextStreak, crystalFound: hasCrystal });
+      const prevBest = save.bestScores[activeLevel.id] ?? 0;
+      const lvlIdx = CAMPAIGN_LEVELS.findIndex((l) => l.id === activeLevel.id);
 
-        setSave((s) => ({
-          ...s,
-          coins: s.coins + calc.earnedCoins,
-          totalJobs: s.totalJobs + 1,
-          unlockedLevelIdx: lvlIdx >= 0 ? Math.max(s.unlockedLevelIdx, Math.min(CAMPAIGN_LEVELS.length - 1, lvlIdx + 1)) : s.unlockedLevelIdx,
-          bestScores: { ...s.bestScores, [activeLevel.id]: Math.max(prevBest, calc.score) },
-          badges: Array.from(new Set([...s.badges, ...newBadges])),
-          dailyStreak: nextStreak,
-          lastDailyComplete: mode === 'daily' ? today : s.lastDailyComplete,
-          hasNepokornyFolder: s.hasNepokornyFolder || pokornyDefeated,
-        }));
-        setRunResult({
-          mode,
-          levelId: activeLevel.id,
-          score: calc.score,
-          basePoints: calc.basePoints,
-          wastePct: calc.wastePct,
-          seamAccuracy: calc.seamAccuracy,
-          timeSec: Number(totalTimeSec.toFixed(1)),
-          comboMax: Math.max(comboMax, nextCombo),
-          pokornyDefeated,
-          earnedCoins: calc.earnedCoins,
-          newBadges,
-          isNewBest: calc.score > prevBest,
-          evidenceCollected: evidenceCount,
-        });
-        soundEngine.playVictory();
-        if (pokornyDefeated) {
-          showToast(pickQuote('bossWin', lang));
-          setShowFinale(true);
-        }
-        setScreen('result');
-      } else {
-        setStepIdx((i) => i + 1);
-        setStepProgress(0);
-        stepStartRef.current = performance.now();
-      }
-      return nextResults;
-    });
+      setSave((s) => ({
+        ...s, coins: s.coins + calc.earnedCoins, totalJobs: s.totalJobs + 1,
+        unlockedLevelIdx: lvlIdx >= 0 ? Math.max(s.unlockedLevelIdx, Math.min(CAMPAIGN_LEVELS.length - 1, lvlIdx + 1)) : s.unlockedLevelIdx,
+        bestScores: { ...s.bestScores, [activeLevel.id]: Math.max(prevBest, calc.score) },
+        badges: Array.from(new Set([...s.badges, ...newBadges])),
+        dailyStreak: nextStreak, lastDailyComplete: mode === 'daily' ? today : s.lastDailyComplete,
+        hasNepokornyFolder: s.hasNepokornyFolder || pokornyDefeated,
+      }));
+      setRunResult({
+        mode, levelId: activeLevel.id, score: calc.score, basePoints: calc.basePoints, wastePct: calc.wastePct, seamAccuracy: calc.seamAccuracy,
+        timeSec: Number(totalTimeSec.toFixed(1)), comboMax: bestCombo, pokornyDefeated, earnedCoins: calc.earnedCoins, newBadges,
+        isNewBest: calc.score > prevBest, evidenceCollected: evidenceCount,
+      });
+      soundEngine.playVictory();
+      if (pokornyDefeated) { showToast(pickQuote('bossWin', lang)); setShowFinale(true); }
+      setScreen('result');
+    } else {
+      setStepIdx((i) => i + 1);
+      setStepProgress(0);
+      stepStartRef.current = performance.now();
+    }
   }, [activeLevel, combo, comboMax, evidenceCount, lang, mode, save, showToast, stepIdx]);
 
   const handleAutoStepComplete = useCallback((completedStep: StepId) => {
+    if (completedStep === 'glue2') { setNeedRollOut(true); showToast(pickQuote('afterGlue', lang)); return; }
     const elapsed = Math.max(0.5, (performance.now() - stepStartRef.current) / 1000);
-    handleStepComplete({
-      step: completedStep,
-      accuracy: activeLevel.difficulty === 'easy' ? 98 : 95,
-      wastePct: 0,
-      timeSec: elapsed,
-    });
-  }, [activeLevel.difficulty, handleStepComplete]);
+    handleStepComplete({ step: completedStep, accuracy: activeLevel.difficulty === 'easy' ? 98 : 95, wastePct: 0, timeSec: elapsed });
+  }, [activeLevel.difficulty, handleStepComplete, lang, showToast]);
+
+  const handleRollFloor = useCallback(() => {
+    setNeedRollOut(false);
+    burstTriggerRef.current += 1;
+    const elapsed = Math.max(0.5, (performance.now() - stepStartRef.current) / 1000);
+    handleStepComplete({ step: 'glue2', accuracy: 98, wastePct: 0, timeSec: elapsed });
+  }, [handleStepComplete]);
 
   const handleRaceFinish = (res: { score: number; timeSec: number; collisions: number; winner2P?: 1 | 2 | 0; p1Time: number; p2Time: number }) => {
     const newBadges = evaluateNewBadges({
@@ -332,7 +321,7 @@ export default function App() {
           sceneMode={sceneMode} level={activeLevel} activeStep={activeStep} stepProgress={stepProgress}
           paused={paused} upgrades={save.upgrades} quality={settings.quality}
           crystalVisible={save.crystalFoundDate !== getTodayKey()} pokornyAlert={pokornyAlert}
-          moveMult={isSlowed ? 0.62 : 1.0} moveInputRef={moveInputRef}
+          moveMult={isSlowed ? 0.62 : 1.0} moveInputRef={moveInputRef} lockMoveKeysRef={weldLockRef}
           onJobHud={setJobHud} onAutoStepComplete={handleAutoStepComplete}
           raceStateRef={raceStateRef} burstTriggerRef={burstTriggerRef}
         />
@@ -378,9 +367,10 @@ export default function App() {
             lang={lang} mode={mode} level={activeLevel} step={activeStep} stepIdx={stepIdx} save={save}
             paused={paused} soundEnabled={settings.soundEnabled} evidenceCount={evidenceCount}
             pokornyAlert={pokornyAlert} pokornyQuote={pokornyQuote} pokornySlowed={isSlowed}
-            jobHud={jobHud} moveInputRef={moveInputRef} raceStateRef={raceStateRef}
+            jobHud={jobHud} needRollOut={needRollOut} moveInputRef={moveInputRef} raceStateRef={raceStateRef}
             onToggleSound={() => setSettings((s) => ({ ...s, soundEnabled: !s.soundEnabled }))}
             onTogglePause={() => setPaused((p) => !p)} onChoosePokorny={handleChoosePokorny}
+            onRollFloor={handleRollFloor} onWeldLockChange={(v) => { weldLockRef.current = v; }}
             onStepProgress={setStepProgress} onStepComplete={handleStepComplete}
             onBurst={() => { burstTriggerRef.current += 1; }} onRaceFinish={handleRaceFinish}
             onRestart={() => (isJobMode ? startJob(activeLevel, mode) : startRace(mode as 'kacaky' | 'kacaky2p' | 'stairs'))}

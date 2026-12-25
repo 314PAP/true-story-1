@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Navigation, ShieldCheck, Smile, Zap } from 'lucide-react';
+import { Navigation, ShieldCheck, Smile, Zap, Disc } from 'lucide-react';
 import { stepHintKey, stepTitleKey, t } from '../game/i18n';
 import { calculateLayoutWaste, calculateSeamScore, getUpgradeMultiplier } from '../game/rules';
 import { soundEngine } from '../game/audio';
@@ -13,9 +13,12 @@ interface JobMinigameDockProps {
   step: StepId;
   save: SaveData;
   jobHud: JobHudState;
+  needRollOut: boolean;
   pokornyAlert: boolean;
   pokornyQuote: string;
   onChoosePokorny: (choice: PokornyChoiceId) => void;
+  onRollFloor: () => void;
+  onWeldLockChange: (locked: boolean) => void;
   onProgress: (pct: number) => void;
   onStepComplete: (res: StepResult) => void;
   onBurst: () => void;
@@ -27,112 +30,187 @@ export function JobMinigameDock({
   step,
   save,
   jobHud,
+  needRollOut,
   pokornyAlert,
   pokornyQuote,
   onChoosePokorny,
+  onRollFloor,
+  onWeldLockChange,
   onProgress,
   onStepComplete,
   onBurst,
 }: JobMinigameDockProps) {
   const startTimeRef = useRef(performance.now());
-  const targetLengths = useRef<number[]>([4.2, 4.2, 4.0]).current;
+  const targetLengths = useRef<number[]>([4.2, 2.0]).current;
   const [rotated, setRotated] = useState(false);
-  const [cuts, setCuts] = useState<number[]>([4.6, 4.5, 4.4]);
+  const [cuts, setCuts] = useState<number[]>([4.5, 2.2]);
 
-  const [seamIdx, setSeamIdx] = useState(0);
   const [weldPos, setWeldPos] = useState(0);
   const [weldOffset, setWeldOffset] = useState(0);
   const [seamTarget, setSeamTarget] = useState(0);
-  const deviationsRef = useRef<number[]>([]);
+  const [isWelding, setIsWelding] = useState(false);
+
+  const weldPosRef = useRef(0);
+  const weldOffsetRef = useRef(0);
+  const seamTargetRef = useRef(0);
   const holdingWeldRef = useRef(false);
+  const weldKeysRef = useRef({ left: false, right: false });
+  const deviationsRef = useRef<number[]>([]);
+  const weldDoneRef = useRef(false);
 
   const totalSkirt = 6;
   const [skirtDone, setSkirtDone] = useState(0);
+  const skirtDoneRef = useRef(0);
+
+  const isAutoWalkStep =
+    step === 'grind' || step === 'vacuum' || step === 'primer' || step === 'glue1' || step === 'glue2';
+  const showInteractiveWidget = !isAutoWalkStep && jobHud.inActiveZone;
+  const weldActive = showInteractiveWidget && step === 'weld';
+
+  useEffect(() => {
+    onWeldLockChange(weldActive);
+    return () => onWeldLockChange(false);
+  }, [weldActive, onWeldLockChange]);
 
   useEffect(() => {
     startTimeRef.current = performance.now();
     onProgress(0);
     if (step === 'layout') {
-      const len = level.isTower ? 4.2 : 4.0;
-      targetLengths.splice(0, targetLengths.length, len, len, level.isTower ? 4.0 : 3.8);
+      const mainLen = level.isTower ? 4.2 : 4.0;
+      const wingLen = level.isTower ? 2.0 : 3.8;
+      targetLengths.splice(0, targetLengths.length, mainLen, wingLen);
       setRotated(false);
-      setCuts([len + 0.4, len + 0.3, (level.isTower ? 4.0 : 3.8) + 0.4]);
+      setCuts([mainLen + 0.3, wingLen + 0.2]);
     } else if (step === 'weld') {
-      setSeamIdx(0);
+      weldPosRef.current = 0;
+      weldOffsetRef.current = 0;
+      seamTargetRef.current = 0;
+      holdingWeldRef.current = false;
+      weldDoneRef.current = false;
+      deviationsRef.current = [];
       setWeldPos(0);
       setWeldOffset(0);
       setSeamTarget(0);
-      deviationsRef.current = [];
-      holdingWeldRef.current = false;
+      setIsWelding(false);
     } else if (step === 'skirting') {
+      skirtDoneRef.current = 0;
       setSkirtDone(0);
     }
   }, [step, level.id]);
 
+  // Smooth PC keyboard steering & Space start/pause while welding (never moves Pipap off the seam)
+  useEffect(() => {
+    if (!weldActive) {
+      weldKeysRef.current = { left: false, right: false };
+      return;
+    }
+    const onDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement) return;
+      const k = e.key.toLowerCase();
+      if (k === 'arrowleft' || k === 'a') {
+        e.preventDefault();
+        weldKeysRef.current.left = true;
+      } else if (k === 'arrowright' || k === 'd') {
+        e.preventDefault();
+        weldKeysRef.current.right = true;
+      } else if (k === ' ' || k === 'enter') {
+        e.preventDefault();
+        const next = !holdingWeldRef.current;
+        holdingWeldRef.current = next;
+        setIsWelding(next);
+      }
+    };
+    const onUp = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if (k === 'arrowleft' || k === 'a') weldKeysRef.current.left = false;
+      else if (k === 'arrowright' || k === 'd') weldKeysRef.current.right = false;
+    };
+    window.addEventListener('keydown', onDown);
+    window.addEventListener('keyup', onUp);
+    return () => {
+      window.removeEventListener('keydown', onDown);
+      window.removeEventListener('keyup', onUp);
+    };
+  }, [weldActive]);
+
   const listerMult = getUpgradeMultiplier('listerka', save.upgrades.listerka);
 
-  const handleSkirtTap = () => {
-    soundEngine.playNail();
-    onBurst();
-    setSkirtDone((prev) => {
-      const next = prev + 1;
-      onProgress(Math.round((next / totalSkirt) * 100));
-      if (next >= totalSkirt) {
-        const elapsed = (performance.now() - startTimeRef.current) / 1000;
-        soundEngine.playStepDone();
-        onStepComplete({ step: 'skirting', accuracy: 96, wastePct: 0, timeSec: elapsed });
-      }
-      return next;
-    });
-  };
-
+  // Unified rAF loop reading refs so arrow presses NEVER restart the loop or trigger nested setState errors
   useEffect(() => {
-    if (step !== 'weld' || !jobHud.inActiveZone) return;
-    const totalSeams = Math.min(4, level.seams.length);
+    if (!weldActive) return;
     let last = performance.now();
     let raf = 0;
+    let lastEmit = 0;
+
     const loop = () => {
       const now = performance.now();
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      if (holdingWeldRef.current) {
-        const wave = Math.sin(now * 0.0024 + seamIdx * 1.7) * 0.36;
-        setSeamTarget(wave);
-        setWeldPos((prev) => {
-          const next = prev + dt * 48 * listerMult;
-          const dev = Math.abs(weldOffset - wave);
-          deviationsRef.current.push(dev);
-          if (Math.random() < 0.25) soundEngine.playWeld(dev < 0.22);
-          if (next >= 100) {
-            holdingWeldRef.current = false;
-            onBurst();
-            if (seamIdx + 1 >= totalSeams) {
-              const acc = calculateSeamScore(deviationsRef.current);
-              const elapsed = (performance.now() - startTimeRef.current) / 1000;
-              soundEngine.playStepDone();
-              onStepComplete({ step: 'weld', accuracy: acc, wastePct: 0, timeSec: elapsed });
-            } else {
-              const nextIdx = seamIdx + 1;
-              setSeamIdx(nextIdx);
-              setWeldOffset(0);
-              onProgress(Math.round((nextIdx / totalSeams) * 100));
-            }
-            return 0;
-          }
-          onProgress(Math.round(((seamIdx + next / 100) / totalSeams) * 100));
-          return next;
-        });
+
+      let dir = 0;
+      if (weldKeysRef.current.left) dir -= 1;
+      if (weldKeysRef.current.right) dir += 1;
+      if (dir !== 0) {
+        weldOffsetRef.current = Math.max(-0.92, Math.min(0.92, weldOffsetRef.current + dir * dt * 1.45));
+      }
+
+      if (holdingWeldRef.current && !weldDoneRef.current) {
+        const wave = Math.sin(now * 0.0011) * 0.24;
+        seamTargetRef.current = wave;
+        weldPosRef.current = Math.min(100, weldPosRef.current + dt * 28 * listerMult);
+        const rawDev = Math.abs(weldOffsetRef.current - wave);
+        // Generous sweet-spot forgiveness (<= 0.24 counts cleanly as on-seam)
+        deviationsRef.current.push(Math.max(0, rawDev - 0.14));
+        if (Math.random() < 0.18) soundEngine.playWeld(rawDev <= 0.28);
+
+        if (weldPosRef.current >= 100) {
+          weldDoneRef.current = true;
+          holdingWeldRef.current = false;
+          setIsWelding(false);
+          const acc = calculateSeamScore(deviationsRef.current);
+          const elapsed = (performance.now() - startTimeRef.current) / 1000;
+          onBurst();
+          onProgress(100);
+          soundEngine.playStepDone();
+          onStepComplete({ step: 'weld', accuracy: Math.max(78, acc), wastePct: 0, timeSec: elapsed });
+          return;
+        }
+      }
+
+      if (now - lastEmit > 32) {
+        lastEmit = now;
+        setWeldOffset(weldOffsetRef.current);
+        setSeamTarget(seamTargetRef.current);
+        setWeldPos(weldPosRef.current);
+        onProgress(Math.round(weldPosRef.current));
       }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [step, seamIdx, weldOffset, listerMult, level.seams.length, jobHud.inActiveZone]);
+  }, [weldActive, listerMult]);
 
+  const handleSkirtTap = () => {
+    soundEngine.playCut();
+    onBurst();
+    const next = skirtDoneRef.current + 1;
+    skirtDoneRef.current = next;
+    setSkirtDone(next);
+    onProgress(Math.round((next / totalSkirt) * 100));
+    if (next >= totalSkirt) {
+      const elapsed = (performance.now() - startTimeRef.current) / 1000;
+      soundEngine.playStepDone();
+      onStepComplete({ step: 'skirting', accuracy: 96, wastePct: 0, timeSec: elapsed });
+    }
+  };
+
+  const setWeldOffsetSafe = (norm: number) => {
+    weldOffsetRef.current = norm;
+    setWeldOffset(norm);
+  };
+
+  const stripLabels = level.isTower ? [t(lang, 'stripMainGroup'), t(lang, 'stripWingGroup')] : undefined;
   const layoutStats = calculateLayoutWaste(targetLengths, cuts, rotated);
-  const isAutoWalkStep =
-    step === 'grind' || step === 'vacuum' || step === 'primer' || step === 'glue1' || step === 'glue2';
-  const showInteractiveWidget = !isAutoWalkStep && jobHud.inActiveZone;
 
   return (
     <div className="pointer-events-none flex-1 flex flex-col items-end justify-end gap-2 max-w-[720px]">
@@ -143,27 +221,15 @@ export function JobMinigameDock({
             <span className="small-ui text-[#f4f6f8]">{pokornyQuote}</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => { soundEngine.playClick(); onChoosePokorny('calm'); }}
-              className="touch-btn flex-col items-start rounded-xl border border-[#2cb5a0]/70 bg-[#192b2a] px-3 py-1.5 text-left hover:bg-[#223b39]"
-            >
+            <button type="button" onClick={() => { soundEngine.playClick(); onChoosePokorny('calm'); }} className="touch-btn flex-col items-start rounded-xl border border-[#2cb5a0]/70 bg-[#192b2a] px-3 py-1.5 text-left hover:bg-[#223b39]">
               <span className="flex items-center gap-1.5 small-ui font-bold text-[#56f0d0]"><ShieldCheck className="w-4 h-4" />{t(lang, 'pokornyCalm')}</span>
               <span className="text-[clamp(10px,1.2vw,12px)] text-[#c2d4d2]">{t(lang, 'pokornyCalmHint')}</span>
             </button>
-            <button
-              type="button"
-              onClick={() => { soundEngine.playClick(); onChoosePokorny('funny'); }}
-              className="touch-btn flex-col items-start rounded-xl border border-[#f5a623]/70 bg-[#2d2518] px-3 py-1.5 text-left hover:bg-[#3c311f]"
-            >
+            <button type="button" onClick={() => { soundEngine.playClick(); onChoosePokorny('funny'); }} className="touch-btn flex-col items-start rounded-xl border border-[#f5a623]/70 bg-[#2d2518] px-3 py-1.5 text-left hover:bg-[#3c311f]">
               <span className="flex items-center gap-1.5 small-ui font-bold text-[#ffd080]"><Smile className="w-4 h-4" />{t(lang, 'pokornyFunny')}</span>
               <span className="text-[clamp(10px,1.2vw,12px)] text-[#dfd0b4]">{t(lang, 'pokornyFunnyHint')}</span>
             </button>
-            <button
-              type="button"
-              onClick={() => { soundEngine.playClick(); onChoosePokorny('firm'); }}
-              className="touch-btn flex-col items-start rounded-xl border border-[#e25b4b]/80 bg-[#3a1d1f] px-3 py-1.5 text-left hover:bg-[#4c2427]"
-            >
+            <button type="button" onClick={() => { soundEngine.playClick(); onChoosePokorny('firm'); }} className="touch-btn flex-col items-start rounded-xl border border-[#e25b4b]/80 bg-[#3a1d1f] px-3 py-1.5 text-left hover:bg-[#4c2427]">
               <span className="flex items-center gap-1.5 small-ui font-bold text-[#ff9b8f]"><Zap className="w-4 h-4" />{t(lang, 'pokornyFirm')}</span>
               <span className="text-[clamp(10px,1.2vw,12px)] text-[#e5c2be]">{t(lang, 'pokornyFirmHint')}</span>
             </button>
@@ -175,9 +241,9 @@ export function JobMinigameDock({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-[160px] flex-1">
             <h3 className="body-ui font-extrabold text-[#f5a623]">{t(lang, stepTitleKey(step))}</h3>
-            <p className="small-ui text-[#c2cdd8]">{t(lang, stepHintKey(step))}</p>
+            <p className="small-ui text-[#c2cdd8]">{needRollOut ? t(lang, 'rollFloorHint') : t(lang, stepHintKey(step))}</p>
           </div>
-          {isAutoWalkStep && (
+          {isAutoWalkStep && !needRollOut && (
             <div className="text-right tabular-nums shrink-0">
               <div className="body-ui font-extrabold text-[#2cb5a0]">
                 {t(lang, 'zonesProgress')}: {jobHud.zonesDone}/{jobHud.zonesTotal}
@@ -191,9 +257,7 @@ export function JobMinigameDock({
             </span>
           )}
           {step === 'weld' && (
-            <span className="small-ui font-bold tabular-nums text-[#2cb5a0]">
-              {t(lang, 'seamsDone')}: {seamIdx}/{Math.min(4, level.seams.length)}
-            </span>
+            <span className="small-ui font-bold tabular-nums text-[#2cb5a0]">{Math.round(weldPos)}%</span>
           )}
           {step === 'skirting' && (
             <span className="small-ui font-bold tabular-nums text-[#f5a623]">
@@ -202,21 +266,24 @@ export function JobMinigameDock({
           )}
         </div>
 
-        {/* Spatial status bar: tells player to walk or confirms work happening on site */}
-        {!showInteractiveWidget && (
+        {needRollOut && (
+          <div className="mt-2">
+            <button type="button" onClick={() => { soundEngine.playStepDone(); onRollFloor(); }} className="touch-btn w-full rounded-xl bg-[#2cb5a0] px-5 font-extrabold text-[#0c1a18] body-ui">
+              <Disc className="w-5 h-5" />
+              <span>{t(lang, 'rollFloorBtn')}</span>
+            </button>
+          </div>
+        )}
+
+        {!needRollOut && !showInteractiveWidget && (
           <div className="mt-2 flex flex-col gap-1.5">
             <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/10">
-              <div
-                className="h-full bg-[#2cb5a0] origin-left transition-transform duration-150"
-                style={{ width: '100%', transform: `scaleX(${Math.max(0.02, jobHud.totalPct / 100)})` }}
-              />
+              <div className="h-full bg-[#2cb5a0] origin-left transition-transform duration-150" style={{ width: '100%', transform: `scaleX(${Math.max(0.02, jobHud.totalPct / 100)})` }} />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 small-ui">
               <span className={`flex items-center gap-1.5 font-semibold ${jobHud.working || jobHud.inActiveZone ? 'text-[#56f0d0]' : 'text-[#ffd080]'}`}>
                 <Navigation className="w-4 h-4 shrink-0" />
-                {jobHud.working
-                  ? t(lang, 'workingOnSpot')
-                  : `${t(lang, 'walkToZone')} (${jobHud.distToNext.toFixed(1)} ${t(lang, 'distanceUnit')})`}
+                {jobHud.working ? t(lang, 'workingOnSpot') : `${t(lang, 'walkToZone')} (${jobHud.distToNext.toFixed(1)} ${t(lang, 'distanceUnit')})`}
               </span>
               <span className="text-[#9fb0c0]">{t(lang, 'moveHint')}</span>
             </div>
@@ -228,6 +295,7 @@ export function JobMinigameDock({
             <LayoutCutWidget
               lang={lang}
               targetLengths={targetLengths}
+              labels={stripLabels}
               cuts={cuts}
               rotated={rotated}
               onChangeCut={(idx, val) => setCuts((prev) => prev.map((v, i) => (i === idx ? val : v)))}
@@ -248,10 +316,19 @@ export function JobMinigameDock({
               seamTarget={seamTarget}
               weldOffset={weldOffset}
               weldPos={weldPos}
-              onMoveLeft={() => setWeldOffset((v) => Math.max(-0.85, v - 0.16))}
-              onMoveRight={() => setWeldOffset((v) => Math.min(0.85, v + 0.16))}
-              onHoldStart={() => { holdingWeldRef.current = true; }}
-              onHoldEnd={() => { holdingWeldRef.current = false; }}
+              isWelding={isWelding}
+              onSetOffset={setWeldOffsetSafe}
+              onMoveLeft={() => setWeldOffsetSafe(Math.max(-0.92, weldOffsetRef.current - 0.18))}
+              onMoveRight={() => setWeldOffsetSafe(Math.min(0.92, weldOffsetRef.current + 0.18))}
+              onToggleWeld={() => {
+                const next = !holdingWeldRef.current;
+                holdingWeldRef.current = next;
+                setIsWelding(next);
+              }}
+              onStartDragWeld={() => {
+                holdingWeldRef.current = true;
+                setIsWelding(true);
+              }}
             />
           </div>
         )}

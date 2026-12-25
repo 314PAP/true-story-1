@@ -40,7 +40,7 @@ export const TOWER_LEVEL: LevelDef = {
     { id: 'r1', x1: 2.5, z1: 2.1, x2: 4.0, z2: 2.1, kind: 'cross' },
     { id: 'r2', x1: 2.5, z1: 4.1, x2: 4.0, z2: 4.1, kind: 'cross' },
   ],
-  requiredStrips: 6,
+  requiredStrips: 8,
   rollWidthM: 2.0,
   targetAreaM2: 45.6,
 };
@@ -100,7 +100,7 @@ export const CAMPAIGN_LEVELS: LevelDef[] = [
     rewardCoins: 420,
     rooms: TOWER_LEVEL.rooms,
     seams: TOWER_LEVEL.seams,
-    requiredStrips: 6,
+    requiredStrips: 8,
     rollWidthM: 2.0,
     targetAreaM2: 45.6,
   },
