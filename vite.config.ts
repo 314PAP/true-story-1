@@ -22,8 +22,8 @@ export default defineConfig(() => {
         apply: 'build',
         closeBundle(error?: Error): void {
           if (error) return;
-          const swSrc = path.resolve(__dirname, 'public/sw.js');
-          const swDist = path.resolve(__dirname, 'dist/sw.js');
+          const swSrc = path.resolve(import.meta.dirname, 'public/sw.js');
+          const swDist = path.resolve(import.meta.dirname, 'dist/sw.js');
           if (fs.existsSync(swSrc)) {
             const content = fs
               .readFileSync(swSrc, 'utf-8')
@@ -37,8 +37,8 @@ export default defineConfig(() => {
         apply: 'build',
         closeBundle(error?: Error): void {
           if (error) return;
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distDir = path.resolve(import.meta.dirname, 'dist');
+          const srcAssets = path.resolve(import.meta.dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, { recursive: true, force: true });
@@ -52,7 +52,21 @@ export default defineConfig(() => {
     resolve: {
       dedupe: ['react', 'react-dom'],
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(import.meta.dirname, '.'),
+      },
+    },
+    build: {
+      chunkSizeWarningLimit: 750,
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              { name: 'three', test: /[\\/]node_modules[\\/]three[\\/]/ },
+              { name: 'firebase', test: /[\\/]node_modules[\\/]@?firebase[\\/]/ },
+              { name: 'vendor', test: /[\\/]node_modules[\\/]/ },
+            ],
+          },
+        },
       },
     },
     server: {
