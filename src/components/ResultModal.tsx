@@ -1,0 +1,221 @@
+import { useState } from 'react';
+import { Share2, RotateCcw, Home, Compass, Save, Check } from 'lucide-react';
+import { submitScore } from '../game/firebase';
+import { buildChallengeUrl, isValidPlayerName, sanitizePlayerName } from '../game/rules';
+import { t } from '../game/i18n';
+import { MORE_GAMES_URL, type JobRunResult, type Lang, type LeaderboardTab } from '../game/types';
+
+interface ResultModalProps {
+  lang: Lang;
+  result: JobRunResult;
+  initialName: string;
+  onNameSaved: (name: string) => void;
+  onReplayFinale?: () => void;
+  onNextFloor?: () => void;
+  onRestart: () => void;
+  onMenu: () => void;
+}
+
+export function ResultModal({
+  lang,
+  result,
+  initialName,
+  onNameSaved,
+  onReplayFinale,
+  onNextFloor,
+  onRestart,
+  onMenu,
+}: ResultModalProps) {
+  const [name, setName] = useState(initialName || '');
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'online' | 'local' | 'invalid'>('idle');
+  const [shareNote, setShareNote] = useState('');
+
+  const modeTab: LeaderboardTab =
+    result.mode === 'daily'
+      ? 'daily'
+      : result.mode === 'kacaky' || result.mode === 'kacaky2p'
+        ? 'kacaky'
+        : result.mode === 'stairs'
+          ? 'stairs'
+          : 'overall';
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isValidPlayerName(name)) {
+      setSaveStatus('invalid');
+      return;
+    }
+    const clean = sanitizePlayerName(name);
+    setSaveStatus('saving');
+    onNameSaved(clean);
+    const res = await submitScore({
+      playerName: clean,
+      score: result.score,
+      mode: modeTab,
+      levelId: result.levelId,
+      timeSec: result.timeSec,
+      wastePct: result.wastePct,
+    });
+    setSaveStatus(res.saved === 'firebase' ? 'online' : 'local');
+  };
+
+  const handleShare = async () => {
+    const shareUrl = buildChallengeUrl(window.location.href.split('?')[0], result.score, name || 'Pipap', modeTab);
+    const shareText = `${t(lang, 'gameTitle')} — ${t(lang, 'score')}: ${result.score}! ${t(lang, 'challengeBanner')}:`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: t(lang, 'gameTitle'), text: shareText, url: shareUrl });
+        return;
+      } catch {
+        // fallback to clipboard
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(`${shareText} ${shareUrl}`);
+      setShareNote(t(lang, 'shareCopied'));
+    } catch {
+      setShareNote(shareUrl);
+    }
+  };
+
+  const heading =
+    result.winner2P === 1
+      ? t(lang, 'resultP1Win')
+      : result.winner2P === 2
+        ? t(lang, 'resultP2Win')
+        : result.winner2P === 0
+          ? t(lang, 'resultDraw')
+          : result.mode === 'job' || result.mode === 'daily'
+            ? t(lang, 'resultVictory')
+            : t(lang, 'resultRace');
+
+  return (
+    <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/72 p-4 text-[#f4f6f8]">
+      <div className="w-full max-w-[500px] modal-scroll max-h-[94%] rounded-2xl border border-[#f5a623]/70 bg-[#1a222b] p-5 shadow-2xl flex flex-col gap-3">
+        <div className="text-center">
+          <h2 className="title-display text-[#f5a623]">{heading}</h2>
+          <div className="mt-1 heading-ui tabular-nums text-[#2cb5a0]">
+            {result.score} {t(lang, 'score')}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2 text-center rounded-xl border border-white/15 bg-[#222d39] p-3">
+          <div>
+            <div className="small-ui text-[#b7c2ce]">{t(lang, 'time')}</div>
+            <div className="body-ui font-bold tabular-nums">{result.timeSec.toFixed(1)} s</div>
+          </div>
+          <div>
+            <div className="small-ui text-[#b7c2ce]">{t(lang, 'seam')}</div>
+            <div className="body-ui font-bold tabular-nums">{result.seamAccuracy}%</div>
+          </div>
+          <div>
+            <div className="small-ui text-[#b7c2ce]">{t(lang, 'waste')}</div>
+            <div className="body-ui font-bold tabular-nums">{result.wastePct}%</div>
+          </div>
+        </div>
+
+        {/* Name + save score */}
+        <form onSubmit={handleSave} className="flex flex-col gap-2">
+          <label htmlFor="player-name-input" className="small-ui font-semibold text-[#d2dce6]">
+            {t(lang, 'nameLabel')}
+          </label>
+          <div className="flex gap-2">
+            <input
+              id="player-name-input"
+              type="text"
+              maxLength={24}
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (saveStatus === 'invalid') setSaveStatus('idle');
+              }}
+              placeholder={t(lang, 'namePlaceholder')}
+              className="flex-1 min-h-[48px] rounded-xl border border-white/25 bg-[#11161c] px-3 body-ui text-white outline-none focus:border-[#f5a623]"
+            />
+            <button
+              type="submit"
+              disabled={saveStatus === 'saving' || saveStatus === 'online' || saveStatus === 'local'}
+              className="touch-btn rounded-xl bg-[#2cb5a0] px-4 font-extrabold text-[#0f1419] small-ui shrink-0"
+            >
+              {saveStatus === 'online' || saveStatus === 'local' ? <Check className="w-5 h-5" /> : <Save className="w-5 h-5" />}
+              <span>{t(lang, 'saveScore')}</span>
+            </button>
+          </div>
+          {saveStatus === 'invalid' && (
+            <div className="small-ui text-[#ff8d7f]">{t(lang, 'nameInvalid')}</div>
+          )}
+          {saveStatus === 'local' && (
+            <div className="small-ui text-[#c2cdd8]">{t(lang, 'savedLocalSilent')}</div>
+          )}
+          {saveStatus === 'online' && (
+            <div className="small-ui text-[#2cb5a0] font-semibold">{t(lang, 'savedOnline')}</div>
+          )}
+        </form>
+
+        {/* Share score */}
+        <button
+          type="button"
+          onClick={handleShare}
+          className="touch-btn rounded-xl border border-[#7cd4ff]/60 bg-[#7cd4ff]/15 px-4 font-bold text-[#9be1ff] body-ui"
+        >
+          <Share2 className="w-5 h-5" />
+          <span>{t(lang, 'shareScore')}</span>
+        </button>
+        {shareNote && <div className="small-ui text-center text-[#9be1ff] break-all">{shareNote}</div>}
+
+        {result.pokornyDefeated && onReplayFinale && (
+          <div className="flex flex-col gap-1.5 text-center">
+            <button
+              type="button"
+              onClick={onReplayFinale}
+              className="touch-btn rounded-xl border border-[#f5a623]/60 bg-[#f5a623]/15 px-4 font-bold text-[#ffd27f] small-ui"
+            >
+              <span>{t(lang, 'replayFinale')}</span>
+            </button>
+            <p className="small-ui italic text-[#9fb0c0]">{t(lang, 'postCreditsDisclaimer')}</p>
+          </div>
+        )}
+
+        {onNextFloor && (
+          <button
+            type="button"
+            onClick={onNextFloor}
+            className="touch-btn rounded-xl bg-[#2cb5a0] px-4 font-extrabold text-[#0f1419] body-ui"
+          >
+            <span>{t(lang, 'nextFloor')} →</span>
+          </button>
+        )}
+
+        {/* Actions + Next Game link */}
+        <div className="grid grid-cols-3 gap-2 pt-1">
+          <button
+            type="button"
+            data-start="true"
+            onClick={onRestart}
+            className="touch-btn rounded-xl bg-[#f5a623] font-extrabold text-[#11161c] small-ui"
+          >
+            <RotateCcw className="w-4 h-4" />
+            <span>{t(lang, 'restart')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={onMenu}
+            className="touch-btn rounded-xl border border-white/25 bg-white/10 font-bold small-ui"
+          >
+            <Home className="w-4 h-4" />
+            <span>{t(lang, 'toMenu')}</span>
+          </button>
+          <a
+            href={MORE_GAMES_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="touch-btn rounded-xl border border-[#2cb5a0]/70 bg-[#2cb5a0]/20 font-bold text-[#9bf5e5] small-ui"
+          >
+            <Compass className="w-4 h-4" />
+            <span>{t(lang, 'nextGame')}</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Podlahař — Mistr vzorů",
+  "description": "3D hra o podlahaři Pipapovi s dredy, přesné pokládce PVC, svařování listerkou, závodech v kačákách a boji s panem Pokorným.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

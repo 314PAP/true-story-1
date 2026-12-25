@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="True Story 1: Mistr podlahář π">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#25303b" />
+      <stop offset="100%" stop-color="#14191f" />
+    </linearGradient>
+    <linearGradient id="amber" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffbe4a" />
+      <stop offset="100%" stop-color="#d8870b" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)" />
+  <g stroke="#3d4d5e" stroke-width="6" opacity="0.55">
+    <line x1="64" y1="360" x2="448" y2="360" />
+    <line x1="64" y1="420" x2="448" y2="420" />
+    <line x1="168" y1="360" x2="118" y2="462" />
+    <line x1="256" y1="360" x2="256" y2="462" />
+    <line x1="344" y1="360" x2="394" y2="462" />
+  </g>
+  <path
+    d="M112 162 H400 V206 H342 V336 C342 356 352 366 368 366 C378 366 388 362 394 358 V398 C382 406 366 410 348 410 C306 410 286 384 286 340 V206 H216 V324 C216 374 196 406 164 410 L132 392 C154 374 164 348 164 316 V206 H112 Z"
+    fill="url(#amber)"
+    stroke="#0e1318"
+    stroke-width="10"
+    stroke-linejoin="round"
+  />
+  <rect x="292" y="102" width="124" height="32" rx="8" fill="#2cb5a0" stroke="#0e1318" stroke-width="6" />
+</svg>
